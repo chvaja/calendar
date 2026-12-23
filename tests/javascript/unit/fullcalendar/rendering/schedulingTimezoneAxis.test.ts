@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	axisLabel,
+	formatUtcOffset,
 	offsetChangeInRange,
 	referenceDay,
 	sameOffsetInRange,
@@ -102,5 +103,19 @@ describe('axisLabel', () => {
 
 	it('labels UTC, which has no time zone data', () => {
 		expect(axisLabel('UTC', day(2027, 1, 15), {})).toEqual('UTC')
+	})
+})
+
+describe('formatUtcOffset', () => {
+	it('writes whole hours without minutes', () => {
+		expect(formatUtcOffset(2 * 3600)).toEqual('UTC+2')
+		expect(formatUtcOffset(-3 * 3600)).toEqual('UTC-3')
+	})
+
+	it('writes half-hour and 45-minute offsets as hours and minutes', () => {
+		expect(formatUtcOffset(5.5 * 3600)).toEqual('UTC+5:30')
+		expect(formatUtcOffset(5.75 * 3600)).toEqual('UTC+5:45')
+		expect(formatUtcOffset(-9.5 * 3600)).toEqual('UTC-9:30')
+		expect(formatUtcOffset(-0.5 * 3600)).toEqual('UTC-0:30')
 	})
 })

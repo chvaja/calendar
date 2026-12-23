@@ -26,6 +26,7 @@ interface TimezoneLike {
 }
 
 const SECONDS_PER_MINUTE = 60
+const MINUTES_PER_HOUR = 60
 
 /**
  * @param timezoneId IANA identifier
@@ -211,8 +212,20 @@ function automaticAbbreviation(timezoneId: string, day: Day): string {
 	if (offset === 0) {
 		return 'UTC'
 	}
-	const hours = offset / SECONDS_PER_MINUTE / SECONDS_PER_MINUTE
-	return 'UTC' + (hours >= 0 ? '+' : '-') + Math.abs(hours)
+	return formatUtcOffset(offset)
+}
+
+/**
+ * Offset to UTC as a label, e.g. UTC+2, UTC+5:30 or UTC-3.
+ *
+ * @param offsetSeconds Offset in seconds, east of UTC positive
+ */
+export function formatUtcOffset(offsetSeconds: number): string {
+	const totalMinutes = Math.round(Math.abs(offsetSeconds) / SECONDS_PER_MINUTE)
+	const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR)
+	const minutes = totalMinutes % MINUTES_PER_HOUR
+	const sign = offsetSeconds < 0 ? '-' : '+'
+	return 'UTC' + sign + hours + (minutes ? ':' + String(minutes).padStart(2, '0') : '')
 }
 
 /**

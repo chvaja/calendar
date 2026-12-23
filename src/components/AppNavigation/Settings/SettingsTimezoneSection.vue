@@ -18,7 +18,7 @@
 				type="radio"
 				name="calendar-timezone-mode"
 				value="two">
-				{{ t('calendar', 'Two time zones – I travel, my work stays in one time zone') }}
+				{{ t('calendar', 'Two time zones: I travel, my work stays in one time zone') }}
 			</NcCheckboxRadioSwitch>
 		</NcFormBox>
 
@@ -163,7 +163,7 @@ const additionalTimezones = computed(() => [{
 	timezoneId: 'automatic',
 	label: t(
 		'calendar',
-		'Automatic – follows this device ({timezone})',
+		'Automatic: follows this device ({timezone})',
 		{ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' },
 		undefined,
 		{ escape: false },
