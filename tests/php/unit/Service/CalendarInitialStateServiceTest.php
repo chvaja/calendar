@@ -126,7 +126,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['spreed', 'start_conversations', '[]', '[]'],
 				['spreed', 'allowed_groups', '[]', '[]'],
 			]);
-		$this->config->expects(self::exactly(15))
+		$this->config->expects(self::exactly(17))
 			->method('getUserValue')
 			->willReturnMap([
 				['user123', 'calendar', 'eventLimit', 'defaultEventLimit', 'yes'],
@@ -136,6 +136,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['user123', 'calendar', 'showWeekNr', 'defaultShowWeekNr', 'yes'],
 				['user123', 'calendar', 'skipPopover', 'defaultSkipPopover', 'yes'],
 				['user123', 'calendar', 'timezone', 'defaultTimezone', 'Europe/Berlin'],
+				['user123', 'calendar', 'schedulingTimezone', 'automatic', 'Europe/Prague'],
+				['user123', 'calendar', 'timezoneLabels', '{}', '{}'],
 				['user123', 'dav', 'attachmentsFolder', '/Calendar', '/Calendar'],
 				['user123', 'calendar', 'slotDuration', 'defaultSlotDuration', '00:15:00'],
 				['user123', 'calendar', 'defaultReminderPartDay', 'none', '-900'],
@@ -173,7 +175,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 			->willReturn([$this->createMock(IResourceBackend::class)]);
 		$this->roomManager->expects(self::never())
 			->method('getBackends');
-		$this->initialStateService->expects(self::exactly(30))
+		$this->initialStateService->expects(self::exactly(32))
 			->method('provideInitialState')
 			->willReturnMap([
 				['app_version', '1.0.0'],
@@ -186,6 +188,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_enabled', true],
 				['talk_api_version', 'v4'],
 				['timezone', 'Europe/Berlin'],
+				['scheduling_timezone', 'Europe/Prague'],
+				['timezone_labels', new \stdClass()],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],
@@ -253,7 +257,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['dav', 'enableCalendarFederation', true, false, false],
 				['files_sharing', 'outgoing_server2server_share_enabled', true, false, false],
 			]);
-		$this->config->expects(self::exactly(15))
+		$this->config->expects(self::exactly(17))
 			->method('getUserValue')
 			->willReturnMap([
 				[null, 'calendar', 'eventLimit', 'defaultEventLimit', 'yes'],
@@ -263,6 +267,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				[null, 'calendar', 'showWeekNr', 'defaultShowWeekNr', 'yes'],
 				[null, 'calendar', 'skipPopover', 'defaultSkipPopover', 'yes'],
 				[null, 'calendar', 'timezone', 'defaultTimezone', 'Europe/Berlin'],
+				[null, 'calendar', 'schedulingTimezone', 'automatic', 'Europe/Prague'],
+				[null, 'calendar', 'timezoneLabels', '{}', '{}'],
 				[null, 'dav', 'attachmentsFolder', '/Calendar', '/Calendar'],
 				[null, 'calendar', 'slotDuration', 'defaultSlotDuration', '00:15:00'],
 				[null, 'calendar', 'defaultReminderPartDay', 'none', '-900'],
@@ -289,7 +295,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 		$this->roomManager->expects(self::once())
 			->method('getBackends')
 			->willReturn([]);
-		$this->initialStateService->expects(self::exactly(29))
+		$this->initialStateService->expects(self::exactly(31))
 			->method('provideInitialState')
 			->willReturnMap([
 				['app_version', '1.0.0'],
@@ -302,6 +308,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_enabled', false],
 				['talk_api_version', 'v4'],
 				['timezone', 'Europe/Berlin'],
+				['scheduling_timezone', 'Europe/Prague'],
+				['timezone_labels', new \stdClass()],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],
@@ -370,7 +378,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['spreed', 'start_conversations', '[]', '[]'],
 				['spreed', 'allowed_groups', '[]', '[]'],
 			]);
-		$this->config->expects(self::exactly(15))
+		$this->config->expects(self::exactly(17))
 			->method('getUserValue')
 			->willReturnMap([
 				['user123', 'calendar', 'eventLimit', 'defaultEventLimit', 'yes'],
@@ -380,6 +388,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['user123', 'calendar', 'showWeekNr', 'defaultShowWeekNr', 'yes'],
 				['user123', 'calendar', 'skipPopover', 'defaultSkipPopover', 'yes'],
 				['user123', 'calendar', 'timezone', 'defaultTimezone', 'Europe/Berlin'],
+				['user123', 'calendar', 'schedulingTimezone', 'automatic', 'Europe/Prague'],
+				['user123', 'calendar', 'timezoneLabels', '{}', '{}'],
 				['user123', 'dav', 'attachmentsFolder', '/Calendar', '/Calendar'],
 				['user123', 'calendar', 'slotDuration', 'defaultSlotDuration', '00:15:00'],
 				['user123', 'calendar', 'defaultReminderPartDay', 'none', '-900'],
@@ -418,7 +428,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 		$this->roomManager->expects(self::once())
 			->method('getBackends')
 			->willReturn([$this->createMock(IRoomBackend::class)]);
-		$this->initialStateService->expects(self::exactly(30))
+		$this->initialStateService->expects(self::exactly(32))
 			->method('provideInitialState')
 			->willReturnMap([
 				['app_version', '1.0.0'],
@@ -431,6 +441,8 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_enabled', false],
 				['talk_api_version', 'v1'],
 				['timezone', 'Europe/Berlin'],
+				['scheduling_timezone', 'Europe/Prague'],
+				['timezone_labels', new \stdClass()],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],

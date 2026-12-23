@@ -267,7 +267,7 @@ describe('mixins/EditorMixin test suite', () => {
 				isEditingBaseInstance: false,
 				calendarId: null,
 				$route: { name: 'NewFullView', params: { allDay: '0', dtstart: '1000', dtend: '2000' } },
-				settingsStore: { getResolvedTimezone: 'UTC' },
+				settingsStore: { getTimezoneForNewEvents: (isAllDay) => (isAllDay ? 'Europe/Athens' : 'Europe/Prague') },
 				calendarObjectInstanceStore: {
 					getCalendarObjectInstanceForNewEvent: vi.fn().mockResolvedValue(),
 				},
@@ -283,6 +283,30 @@ describe('mixins/EditorMixin test suite', () => {
 			// wrongly treated as requiring a future-only update, which a new
 			// event can never satisfy, silently blocking the save.
 			expect(vm.isEditingBaseInstance).toBe(true)
+		})
+
+		it.each([
+			['0', 'Europe/Prague'],
+			['1', 'Europe/Athens'],
+		])('creates a new event (allDay=%s) in the zone chosen for new events: %s', async (allDay, expectedTimezone) => {
+			const getCalendarObjectInstanceForNewEvent = vi.fn().mockResolvedValue()
+			const vm = {
+				isWidget: false,
+				isLoading: true,
+				isEditingBaseInstance: false,
+				calendarId: null,
+				$route: { name: 'NewFullView', params: { allDay, dtstart: '1000', dtend: '2000' } },
+				settingsStore: { getTimezoneForNewEvents: (isAllDay) => (isAllDay ? 'Europe/Athens' : 'Europe/Prague') },
+				calendarObjectInstanceStore: { getCalendarObjectInstanceForNewEvent },
+				loadingCalendars: vi.fn().mockResolvedValue(),
+				addDelegatorAsAttendeeIfNeeded: vi.fn(),
+				calendarObject: { calendarId: 'calendar-1' },
+				selectedCalendar: {},
+			}
+
+			await EditorMixin.created.call(vm)
+
+			expect(getCalendarObjectInstanceForNewEvent).toHaveBeenCalledWith(expect.objectContaining({ timezoneId: expectedTimezone }))
 		})
 	})
 

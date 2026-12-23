@@ -54,6 +54,8 @@ describe('store/settings test suite', () => {
 			tasksEnabled: false,
 			tasksSidebar: true,
 			timezone: 'automatic',
+			schedulingTimezone: 'automatic',
+			timezoneLabels: {},
 			momentLocale: 'en',
 			disableAppointments: false,
 			canSubscribeLink: true,
@@ -115,6 +117,8 @@ describe('store/settings test suite', () => {
 			tasksEnabled: true,
 			tasksSidebar: false,
 			timezone: 'Europe/Berlin',
+			schedulingTimezone: 'Europe/Prague',
+			timezoneLabels: { 'Europe/Prague': 'CZ' },
 			otherUnknownSetting: 'foo',
 			hideEventExport: false,
 			forceEventAlarmType: false,
@@ -146,6 +150,7 @@ Initial settings:
 	- TasksEnabled: true
 	- TasksSidebar: false
 	- Timezone: Europe/Berlin
+	- SchedulingTimezone: Europe/Prague
 	- HideEventExport: false
 	- ForceEventAlarmType: false
 	- disableAppointments: false
@@ -171,6 +176,8 @@ Initial settings:
 			tasksEnabled: true,
 			tasksSidebar: false,
 			timezone: 'Europe/Berlin',
+			schedulingTimezone: 'Europe/Prague',
+			timezoneLabels: { 'Europe/Prague': 'CZ' },
 			momentLocale: 'en',
 			otherProp: 'bar',
 			hideEventExport: false,

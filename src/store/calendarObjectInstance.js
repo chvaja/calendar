@@ -2149,8 +2149,11 @@ export default defineStore('calendarObjectInstance', {
 			this.toggleAllDayMutation()
 
 			if (!this.calendarObjectInstance.isAllDay) {
-				if (this.calendarObjectInstance.startTimezoneId === 'floating') {
-					const startTimezone = settingsStore.getResolvedTimezone
+				// All-day events are floating or carry the display time zone (new ones);
+				// as a timed event they belong to the scheduling time zone.
+				const startTimezoneId = this.calendarObjectInstance.startTimezoneId
+				if (startTimezoneId === 'floating' || startTimezoneId === settingsStore.getResolvedTimezone) {
+					const startTimezone = settingsStore.getTimezoneForNewEvents(false)
 					this.changeStartTimezoneMutation({
 						startTimezone,
 					})

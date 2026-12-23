@@ -15,6 +15,7 @@ import useFetchedTimeRangesStore from '@/store/fetchedTimeRanges.js'
 import usePrincipalsStore from '@/store/principals.js'
 import useTasksStore from '@/store/unscheduledTasks.js'
 import { logInfo } from '@/utils/logger.js'
+import { timezoneForNewEvent } from '@/utils/timezoneForNewEvent.ts'
 
 export default defineStore('settings', {
 	state: () => {
@@ -39,6 +40,8 @@ export default defineStore('settings', {
 			defaultReminderFullDay: null,
 			tasksEnabled: false,
 			timezone: 'automatic',
+			schedulingTimezone: 'automatic',
+			timezoneLabels: {},
 			hideEventExport: false,
 			forceEventAlarmType: false,
 			canSubscribeLink: true,
@@ -79,6 +82,44 @@ export default defineStore('settings', {
 				timezoneObject = getTimezoneManager().getTimezoneForId('UTC')
 			}
 			return timezoneObject
+		},
+
+		/**
+		 * Gets the time zone of the second (scheduling) time axis.
+		 * Returns null when no second axis is needed: automatic, unknown,
+		 * or the same zone as the display time zone (aliases included).
+		 *
+		 * @return {string|null}
+		 */
+		getResolvedSchedulingTimezone() {
+			const id = this.schedulingTimezone
+			if (!id || id === 'automatic') {
+				return null
+			}
+			const schedulingZone = getTimezoneManager().getTimezoneForId(id)
+			if (!schedulingZone) {
+				return null
+			}
+			const displayZone = getTimezoneManager().getTimezoneForId(this.getResolvedTimezone)
+			if (displayZone && displayZone.timezoneId === schedulingZone.timezoneId) {
+				return null
+			}
+			return id
+		},
+
+		/**
+		 * Gets a function returning the time zone for newly created events.
+		 * Single place of that decision, see timezoneForNewEvent.
+		 *
+		 * @return {(isAllDay: boolean) => string}
+		 */
+		getTimezoneForNewEvents() {
+			return (isAllDay) => timezoneForNewEvent({
+				isAllDay,
+				displayTz: this.getResolvedTimezone,
+				schedulingTz: this.schedulingTimezone,
+				knownTz: (id) => !!getTimezoneManager().getTimezoneForId(id),
+			})
 		},
 	},
 	actions: {
@@ -291,6 +332,45 @@ export default defineStore('settings', {
 		},
 
 		/**
+		 * Updates the time zone in which new events are created
+		 *
+		 * @param {object} data The destructuring object
+		 * @param {string} data.timezoneId The new time zone, or "automatic" (same as display)
+		 * @return {Promise<void>}
+		 */
+		async setSchedulingTimezone({ timezoneId }) {
+			if (this.schedulingTimezone === timezoneId) {
+				return
+			}
+
+			await setConfig('schedulingTimezone', timezoneId)
+			this.schedulingTimezone = timezoneId
+		},
+
+		/**
+		 * Sets (or with an empty label removes) the custom label of a time zone
+		 *
+		 * @param {object} data The destructuring object
+		 * @param {string} data.timezoneId The time zone the label belongs to
+		 * @param {string} data.label The label, empty to remove it
+		 * @return {Promise<void>}
+		 */
+		async setTimezoneLabel({ timezoneId, label }) {
+			const labels = { ...this.timezoneLabels }
+			if (label) {
+				labels[timezoneId] = label
+			} else {
+				delete labels[timezoneId]
+			}
+			if (JSON.stringify(labels) === JSON.stringify(this.timezoneLabels)) {
+				return
+			}
+
+			await setConfig('timezoneLabels', JSON.stringify(labels))
+			this.timezoneLabels = labels
+		},
+
+		/**
 		 * Updates the user's attachments folder
 		 *
 		 * @param {object} data The destructuring object
@@ -359,6 +439,8 @@ export default defineStore('settings', {
 		 * @param {boolean} data.talkEnabled Whether or not the talk app is enabled
 		 * @param {boolean} data.tasksEnabled Whether ot not the tasks app is enabled
 		 * @param {string} data.timezone The timezone to view the calendar in. Either an Olsen timezone or "automatic"
+		 * @param {string} data.schedulingTimezone The time zone for new events. Either an Olsen timezone or "automatic" (same as display)
+		 * @param {object} data.timezoneLabels Custom labels of time zones, keyed by Olsen timezone
 		 * @param {boolean} data.hideEventExport Whether or not to hide the event export option
 		 * @param {string} data.forceEventAlarmType Forces newly created alarms to be of this type
 		 * @param {boolean} data.disableAppointments Allow to disable the appointments feature
@@ -368,7 +450,7 @@ export default defineStore('settings', {
 		 * @param {boolean} data.showResources Show or hide the resources tab
 		 * @param {string} data.publicCalendars The list of public calendars configured by the administrator
 		 */
-		loadSettingsFromServer({ appVersion, eventLimit, firstRun, showWeekNumbers, showTasks, showCompletedTasks, showDeclined, showWeekends, skipPopover, slotDuration, defaultReminderPartDay, defaultReminderFullDay, talkEnabled, tasksEnabled, timezone, hideEventExport, forceEventAlarmType, disableAppointments, tasksSidebar, canSubscribeLink, attachmentsFolder, showResources, publicCalendars }) {
+		loadSettingsFromServer({ appVersion, eventLimit, firstRun, showWeekNumbers, showTasks, showCompletedTasks, showDeclined, showWeekends, skipPopover, slotDuration, defaultReminderPartDay, defaultReminderFullDay, talkEnabled, tasksEnabled, timezone, schedulingTimezone, timezoneLabels, hideEventExport, forceEventAlarmType, disableAppointments, tasksSidebar, canSubscribeLink, attachmentsFolder, showResources, publicCalendars }) {
 			logInfo(`
 Initial settings:
 	- AppVersion: ${appVersion}
@@ -387,6 +469,7 @@ Initial settings:
 	- TasksEnabled: ${tasksEnabled}
 	- TasksSidebar: ${tasksSidebar}
 	- Timezone: ${timezone}
+	- SchedulingTimezone: ${schedulingTimezone}
 	- HideEventExport: ${hideEventExport}
 	- ForceEventAlarmType: ${forceEventAlarmType}
 	- disableAppointments: ${disableAppointments}
@@ -411,6 +494,8 @@ Initial settings:
 			this.talkEnabled = talkEnabled
 			this.tasksEnabled = tasksEnabled
 			this.timezone = timezone
+			this.schedulingTimezone = schedulingTimezone ?? 'automatic'
+			this.timezoneLabels = timezoneLabels ?? {}
 			this.hideEventExport = hideEventExport
 			this.forceEventAlarmType = forceEventAlarmType
 			this.disableAppointments = disableAppointments

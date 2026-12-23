@@ -124,6 +124,11 @@ class CalendarInitialStateService {
 
 		$appVersion = $this->config->getAppValue($this->appName, 'installed_version', '');
 		$timezone = $this->config->getUserValue($this->userId, $this->appName, 'timezone', $defaultTimezone);
+		$schedulingTimezone = $this->config->getUserValue($this->userId, $this->appName, 'schedulingTimezone', 'automatic');
+		$timezoneLabels = json_decode($this->config->getUserValue($this->userId, $this->appName, 'timezoneLabels', '{}'), true);
+		if (!is_array($timezoneLabels)) {
+			$timezoneLabels = [];
+		}
 		$attachmentsFolder = $this->config->getUserValue($this->userId, 'dav', 'attachmentsFolder', '/Calendar');
 		$defaultReminderPartDay = $this->config->getUserValue($this->userId, $this->appName, 'defaultReminderPartDay', 'none');
 		$defaultReminderFullDay = $this->config->getUserValue($this->userId, $this->appName, 'defaultReminderFullDay', 'none');
@@ -146,6 +151,8 @@ class CalendarInitialStateService {
 
 		$this->initialStateService->provideInitialState('app_version', $appVersion);
 		$this->initialStateService->provideInitialState('timezone', $timezone);
+		$this->initialStateService->provideInitialState('scheduling_timezone', $schedulingTimezone);
+		$this->initialStateService->provideInitialState('timezone_labels', (object)$timezoneLabels);
 		$this->initialStateService->provideInitialState('attachments_folder', $attachmentsFolder);
 		$this->initialStateService->provideInitialState('default_reminder_part_day', $defaultReminderPartDay);
 		$this->initialStateService->provideInitialState('default_reminder_full_day', $defaultReminderFullDay);

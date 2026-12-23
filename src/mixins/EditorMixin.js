@@ -494,7 +494,7 @@ export default {
 				const isAllDay = (this.$route?.params.allDay === '1')
 				const start = parseInt(this.$route?.params.dtstart ?? getDefaultStartDateForNewEvent(), 10)
 				const end = parseInt(this.$route?.params.dtend ?? getDefaultEndDateForNewEvent(), 10)
-				const timezoneId = this.settingsStore.getResolvedTimezone
+				const timezoneId = this.settingsStore.getTimezoneForNewEvents(isAllDay)
 
 				await this.calendarObjectInstanceStore.getCalendarObjectInstanceForNewEvent({
 					isAllDay,
@@ -1124,7 +1124,7 @@ export default {
 				const isAllDay = (to.params.allDay === '1')
 				const start = parseInt(to.params.dtstart, 10)
 				const end = parseInt(to.params.dtend, 10)
-				const timezoneId = vm.settingsStore.getResolvedTimezone
+				const timezoneId = vm.settingsStore.getTimezoneForNewEvents(isAllDay)
 
 				try {
 					await vm.loadingCalendars()
@@ -1206,7 +1206,7 @@ export default {
 			const isAllDay = (to.params.allDay === '1')
 			const start = to.params.dtstart
 			const end = to.params.dtend
-			const timezoneId = this.settingsStore.getResolvedTimezone
+			const timezoneId = this.settingsStore.getTimezoneForNewEvents(isAllDay)
 
 			await this.loadingCalendars()
 			this.calendarObjectInstanceStore.updateCalendarObjectInstanceForNewEvent({ isAllDay, start, end, timezoneId })

@@ -105,7 +105,7 @@ const defaultConfig = computed<AppointmentConfig>(() => {
 	return AppointmentConfig.createDefault(
 		calendarUrlToUri(availableCalendars.value[0].url),
 		calendarsStore.scheduleInbox,
-		settingsStore.getResolvedTimezone,
+		settingsStore.getTimezoneForNewEvents(false),
 	)
 })
 

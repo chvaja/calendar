@@ -168,6 +168,67 @@ class SettingsControllerTest extends TestCase {
 		$this->assertEquals(200, $actual->getStatus());
 	}
 
+	public function testSetSchedulingTimezone():void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('user123', $this->appName, 'schedulingTimezone', 'Europe/Prague');
+
+		$actual = $this->controller->setConfig('schedulingTimezone', 'Europe/Prague');
+
+		$this->assertEquals(200, $actual->getStatus());
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('validSchedulingTimezoneProvider')]
+	public function testSetSchedulingTimezoneAcceptsValidIdentifiers(string $value):void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('user123', $this->appName, 'schedulingTimezone', $value);
+
+		$this->assertEquals(200, $this->controller->setConfig('schedulingTimezone', $value)->getStatus());
+	}
+
+	public static function validSchedulingTimezoneProvider():array {
+		return [['automatic'], ['UTC'], ['Asia/Calcutta'], ['Europe/Kiev'], ['America/Argentina/Buenos_Aires'], ['Etc/GMT+1']];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidSchedulingTimezoneProvider')]
+	public function testSetSchedulingTimezoneRejectsInvalidValues(string $value):void {
+		$this->config->expects($this->never())
+			->method('setUserValue');
+
+		$this->assertEquals(422, $this->controller->setConfig('schedulingTimezone', $value)->getStatus());
+	}
+
+	public static function invalidSchedulingTimezoneProvider():array {
+		return [[''], ['<script>'], ['Europe/Prague<x>'], [str_repeat('a', 70) . '/Prague']];
+	}
+
+	public function testSetTimezoneLabels():void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('user123', $this->appName, 'timezoneLabels', '{"Europe/Prague":"CZ"}');
+
+		$this->assertEquals(200, $this->controller->setConfig('timezoneLabels', '{"Europe/Prague":"CZ"}')->getStatus());
+	}
+
+	public function testSetTimezoneLabelsRejectsTooLongLabel():void {
+		$this->config->expects($this->never())
+			->method('setUserValue');
+
+		$this->assertEquals(422, $this->controller->setConfig('timezoneLabels', '{"Europe/Prague":"123456789"}')->getStatus());
+	}
+
+	public function testSetTimezoneLabelsRejectsTooManyEntries():void {
+		$this->config->expects($this->never())
+			->method('setUserValue');
+		$labels = [];
+		for ($i = 0; $i < 21; $i++) {
+			$labels['Europe/City' . $i] = 'x';
+		}
+
+		$this->assertEquals(422, $this->controller->setConfig('timezoneLabels', json_encode($labels))->getStatus());
+	}
+
 	public function testSetTimezoneWithException():void {
 		$this->config->expects($this->once())
 			->method('setUserValue')

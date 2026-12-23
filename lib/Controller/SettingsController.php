@@ -62,6 +62,10 @@ class SettingsController extends Controller {
 				return $this->setFirstRun();
 			case 'timezone':
 				return $this->setTimezone($value);
+			case 'schedulingTimezone':
+				return $this->setSchedulingTimezone($value);
+			case 'timezoneLabels':
+				return $this->setTimezoneLabels($value);
 			case 'eventLimit':
 				return $this->setEventLimit($value);
 			case 'slotDuration':
@@ -339,6 +343,65 @@ class SettingsController extends Controller {
 				$this->appName,
 				'timezone',
 				$value
+			);
+		} catch (\Exception $e) {
+			return new JSONResponse([], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return new JSONResponse();
+	}
+
+	/**
+	 * sets the time zone in which new events are created for the user
+	 *
+	 * @param string $value 'automatic' (same as display) or an IANA time zone identifier
+	 * @return JSONResponse
+	 */
+	private function setSchedulingTimezone(string $value):JSONResponse {
+		if ($value !== 'automatic' && preg_match('/^(UTC|[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){1,2})$/', $value) !== 1) {
+			return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+		if (strlen($value) > 64) {
+			return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+
+		try {
+			$this->config->setUserValue(
+				$this->userId,
+				$this->appName,
+				'schedulingTimezone',
+				$value
+			);
+		} catch (\Exception $e) {
+			return new JSONResponse([], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return new JSONResponse();
+	}
+
+	/**
+	 * sets custom labels of time zones shown above the time axes
+	 *
+	 * @param string $value JSON object mapping IANA time zone identifier to a label (max 8 characters, max 20 entries)
+	 * @return JSONResponse
+	 */
+	private function setTimezoneLabels(string $value):JSONResponse {
+		$labels = json_decode($value, true);
+		if (!is_array($labels) || count($labels) > 20) {
+			return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+		foreach ($labels as $timezoneId => $label) {
+			if (!is_string($timezoneId) || strlen($timezoneId) > 64 || !is_string($label) || mb_strlen($label) > 8) {
+				return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
+			}
+		}
+
+		try {
+			$this->config->setUserValue(
+				$this->userId,
+				$this->appName,
+				'timezoneLabels',
+				json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_FORCE_OBJECT)
 			);
 		} catch (\Exception $e) {
 			return new JSONResponse([], Http::STATUS_INTERNAL_SERVER_ERROR);

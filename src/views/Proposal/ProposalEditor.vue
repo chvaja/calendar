@@ -529,7 +529,7 @@ async function onProposalConvert(date: ProposalDate): Promise<void> {
 	}
 	try {
 		showSuccess(t('calendar', 'Creating meeting for {date}', { date: dateString }))
-		await proposalStore.convertProposal(selectedProposal.value, date, userTimezone.value)
+		await proposalStore.convertProposal(selectedProposal.value, date, settingsStore.getTimezoneForNewEvents(false))
 		showSuccess(t('calendar', 'Successfully created meeting for {date}', { date: dateString }))
 		onModalClose()
 	} catch (error) {

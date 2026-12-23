@@ -13,6 +13,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { mapEventComponentToEventObject } from '@/models/event.js'
 import getTimezoneManager from '@/services/timezoneDataProviderService.js'
 import useCalendarObjectInstanceStore from '@/store/calendarObjectInstance.js'
+import useSettingsStore from '@/store/settings.js'
 
 // The browser (test process) runs in a zone different from every zone used below
 process.env.TZ = 'America/Los_Angeles'
@@ -77,5 +78,46 @@ describe('store/calendarObjectInstance updateTimeOfNewEvent', () => {
 		const { startDate, endDate } = store.calendarObjectInstance
 		expect([startDate.getMonth() + 1, startDate.getDate()]).toEqual([3, 3])
 		expect([endDate.getMonth() + 1, endDate.getDate()]).toEqual([3, 4])
+	})
+
+	describe('toggleAllDay to a timed event', () => {
+		it.each([
+			['Europe/Prague', 'Europe/Prague'],
+			['automatic', 'Europe/Athens'],
+		])('with scheduling zone %s the event gets zone %s', (schedulingTimezone, expected) => {
+			const settingsStore = useSettingsStore()
+			settingsStore.timezone = 'Europe/Athens'
+			settingsStore.schedulingTimezone = schedulingTimezone
+			const store = storeWithNewEvent('Europe/Athens')
+			store.updateTimeOfNewEvent({
+				start: unixTime('2027-03-02T22:00:00Z'),
+				end: unixTime('2027-03-03T22:00:00Z'),
+				timezoneId: 'Europe/Athens',
+				isAllDay: true,
+			})
+
+			store.toggleAllDay()
+
+			expect(store.calendarObjectInstance.isAllDay).toBe(false)
+			expect(store.calendarObjectInstance.startTimezoneId).toEqual(expected)
+		})
+
+		it('gives a floating all-day event of another client the scheduling zone', () => {
+			const settingsStore = useSettingsStore()
+			settingsStore.timezone = 'Europe/Athens'
+			settingsStore.schedulingTimezone = 'Europe/Prague'
+			const store = storeWithNewEvent('Europe/Athens')
+			store.updateTimeOfNewEvent({
+				start: unixTime('2027-03-02T22:00:00Z'),
+				end: unixTime('2027-03-03T22:00:00Z'),
+				timezoneId: 'Europe/Athens',
+				isAllDay: true,
+			})
+			store.changeStartTimezoneMutation({ startTimezone: 'floating' })
+
+			store.toggleAllDay()
+
+			expect(store.calendarObjectInstance.startTimezoneId).toEqual('Europe/Prague')
+		})
 	})
 })

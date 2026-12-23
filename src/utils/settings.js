@@ -28,6 +28,8 @@ export function getSettingsFromInitialState() {
 		talkEnabled: loadState('calendar', 'talk_enabled', false),
 		tasksEnabled: loadState('calendar', 'tasks_enabled', false),
 		timezone: loadState('calendar', 'timezone', 'automatic'),
+		schedulingTimezone: loadState('calendar', 'scheduling_timezone', 'automatic'),
+		timezoneLabels: loadState('calendar', 'timezone_labels', {}),
 		showTasks: loadState('calendar', 'show_tasks', false),
 		showCompletedTasks: loadState('calendar', 'show_completed_tasks', true),
 		showDeclined: loadState('calendar', 'show_declined', true),
