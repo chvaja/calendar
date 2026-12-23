@@ -29,7 +29,7 @@ interface HookOptions {
 
 export interface SchedulingAxisHooks {
 	slotLabelContent: (arg: { time: { milliseconds: number }, text: string }) => { domNodes: Node[] }
-	allDayContent: (arg: { text: string }) => { domNodes: Node[] }
+	allDayContent: () => { domNodes: Node[] }
 }
 
 /**
@@ -69,7 +69,7 @@ export function createSchedulingAxisHooks(options: HookOptions): SchedulingAxisH
 				],
 			}
 		},
-		allDayContent: ({ text }) => {
+		allDayContent: () => {
 			const schedulingLabel = span(axisLabel(schedulingTz, reference, labels), 'scheduling-axis__label')
 			if (change) {
 				schedulingLabel.append(span('*', 'scheduling-axis__change'))
@@ -79,7 +79,6 @@ export function createSchedulingAxisHooks(options: HookOptions): SchedulingAxisH
 				domNodes: [
 					schedulingLabel,
 					span(axisLabel(displayTz, reference, labels), 'scheduling-axis__label'),
-					span(text, 'scheduling-axis__all-day'),
 				],
 			}
 		},

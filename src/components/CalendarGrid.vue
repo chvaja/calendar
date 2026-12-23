@@ -590,11 +590,7 @@ export default {
 	margin-inline-end: var(--default-grid-baseline);
 }
 
-:deep(.scheduling-axis__all-day) {
-	display: block;
-}
-
-// The cushion is only as wide as the "all day" text, both labels must fit into it
+// Both labels replace the "all day" text, so the cushion must be wide enough for them
 :deep(.fc-scrollgrid-shrink-cushion:has(.scheduling-axis__label)) {
 	min-width: calc(8em + var(--default-grid-baseline) * 2);
 	text-align: end;

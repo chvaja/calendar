@@ -35,10 +35,16 @@ describe('createSchedulingAxisHooks', () => {
 	it('renders a label as text, never as markup', () => {
 		const hooks = createSchedulingAxisHooks({ ...options, labels: { 'Europe/Prague': '<b>x</b>' } })!
 
-		const nodes = hooks.allDayContent({ text: 'all-day' }).domNodes as HTMLElement[]
+		const nodes = hooks.allDayContent().domNodes as HTMLElement[]
 
 		expect(nodes[0].textContent).toEqual('<b>x</b>')
 		expect(nodes[0].querySelector('b')).toBeNull()
+	})
+
+	it('fills the all-day cell with the two labels only, no all-day text', () => {
+		const hooks = createSchedulingAxisHooks({ ...options, labels: { 'Europe/Prague': 'PRG', 'Europe/Athens': 'ATH' } })!
+
+		expect(texts(hooks.allDayContent())).toEqual(['PRG', 'ATH'])
 	})
 
 	it('marks the label when only one zone changes its offset in the week', () => {
@@ -49,7 +55,7 @@ describe('createSchedulingAxisHooks', () => {
 			now: new Date('2027-03-09T12:00:00Z'),
 		})!
 
-		const [scheduling] = hooks.allDayContent({ text: 'all-day' }).domNodes as HTMLElement[]
+		const [scheduling] = hooks.allDayContent().domNodes as HTMLElement[]
 
 		expect(scheduling.title).toEqual('changes 14/03')
 	})
