@@ -183,7 +183,7 @@ const example = computed(() => {
 
 const exampleText = computed(() => example.value && t(
 	'calendar',
-	'Example: a meeting at 9:00 {workCity} shows here as {localTime} {localCity}.',
+	'Example: a meeting at {workTime} {workCity} shows here as {localTime} {localCity}.',
 	example.value,
 	undefined,
 	{ escape: false },

@@ -41,7 +41,7 @@ describe('utils/timezoneSettings', () => {
 
 		it('converts 9:00 of the work zone to the shown zone', () => {
 			expect(meetingExample({ now, displayTimezone: 'Europe/Athens', workTimezone: 'Europe/Prague', locale: 'en-GB' }))
-				.toEqual({ workCity: 'Prague', localCity: 'Athens', localTime: '10:00' })
+				.toEqual({ workTime: '9:00', workCity: 'Prague', localCity: 'Athens', localTime: '10:00' })
 		})
 
 		it('follows daylight saving time of today', () => {
@@ -51,6 +51,11 @@ describe('utils/timezoneSettings', () => {
 				.toMatchObject({ localTime: '14:00' })
 			expect(meetingExample({ now, displayTimezone: 'Europe/Prague', workTimezone: 'America/New_York', locale: 'en-GB' }))
 				.toMatchObject({ localTime: '15:00' })
+		})
+
+		it('formats both times the same way for the locale', () => {
+			expect(meetingExample({ now, displayTimezone: 'Europe/Athens', workTimezone: 'Europe/Prague', locale: 'en-US' }))
+				.toMatchObject({ workTime: '9:00 AM', localTime: '10:00 AM' })
 		})
 
 		it('handles half hour zones', () => {

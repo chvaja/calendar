@@ -39,6 +39,7 @@ export function timezoneCity(timezoneId: string): string {
 }
 
 export interface MeetingExample {
+	workTime: string
 	workCity: string
 	localCity: string
 	localTime: string
@@ -69,6 +70,7 @@ export function meetingExample({ now, displayTimezone, workTimezone, locale }: M
 	}
 	const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
 	return {
+		workTime: timeFormat.format(new Date(2000, 0, 1, 0, EXAMPLE_MEETING_MINUTES)),
 		workCity: timezoneCity(workTimezone),
 		localCity: timezoneCity(displayTimezone),
 		localTime: timeFormat.format(new Date(2000, 0, 1, hour, minute)),
