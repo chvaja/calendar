@@ -26,6 +26,7 @@
 					id="settings-modal-general"
 					:name="t('calendar', 'General')">
 					<SettingsTimezoneSelect />
+					<SettingsTimezoneSelect scheduling />
 					<CalendarPicker
 						:value="defaultCalendar"
 						:calendars="defaultCalendarOptions"

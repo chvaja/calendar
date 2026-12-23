@@ -41,6 +41,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 // Import FullCalendar itself
 import FullCalendar from '@fullcalendar/vue3'
 import { DateTimeValue } from '@nextcloud/calendar-js'
+import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcPopover } from '@nextcloud/vue'
 // Import other dependencies
 import debounce from 'debounce'
@@ -71,6 +72,7 @@ import {
 	partDayOrder,
 } from '@/fullcalendar/rendering/eventOrder.js'
 import noEventsDidMount from '@/fullcalendar/rendering/noEventsDidMount.js'
+import { createSchedulingAxisHooks } from '@/fullcalendar/rendering/schedulingTimezoneAxisHooks.ts'
 // Import timezone plugins
 import VTimezoneNamedTimezone from '@/fullcalendar/timezones/vtimezoneNamedTimezoneImpl.js'
 import { resolveReference } from '@/services/referenceService.ts'
@@ -118,6 +120,8 @@ export default {
 			referenceRequest: 0,
 			updateTodayJob: null,
 			updateTodayJobPreviousDate: null,
+			// Days of the current view (display time zone), used by the second time axis
+			viewRange: null,
 		}
 	},
 
@@ -131,6 +135,8 @@ export default {
 
 		...mapState(useSettingsStore, {
 			timezoneId: 'getResolvedTimezone',
+			schedulingTimezoneId: 'getResolvedSchedulingTimezone',
+			timezoneLabels: 'timezoneLabels',
 		}),
 
 		...mapState(useSettingsStore, [
@@ -146,6 +152,27 @@ export default {
 			'widgetView',
 			'widgetDate',
 		]),
+
+		/**
+		 * Content hooks of the second time axis (scheduling time zone),
+		 * only in the main app and when the zones show different times
+		 *
+		 * @return {object|null}
+		 */
+		schedulingAxisHooks() {
+			if (this.isWidget || !this.schedulingTimezoneId || !this.viewRange) {
+				return null
+			}
+			return createSchedulingAxisHooks({
+				displayTz: this.timezoneId,
+				schedulingTz: this.schedulingTimezoneId,
+				range: this.viewRange,
+				now: new Date(),
+				labels: this.timezoneLabels,
+				locale: getCanonicalLocale(),
+				changeHint: (day) => t('calendar', 'The time difference changes on {day}', { day }),
+			})
+		},
 
 		options() {
 			const firstDay = this.isWidget ? this.widgetDate : this.$route?.params.firstDay
@@ -208,6 +235,8 @@ export default {
 				unselectAuto: false,
 				// Timezones:
 				timeZone: this.timezoneId,
+				datesSet: this.updateViewRange,
+				...this.schedulingAxisHooks,
 				// Disable jumping in week view and day view when clicking on any event using the simple editor
 				scrollTimeReset: false,
 				// There is a custom resize observer
@@ -377,6 +406,22 @@ export default {
 
 	methods: {
 		/**
+		 * Remember the days of the view for the second time axis.
+		 * FullCalendar hands out dates whose UTC fields are the wall clock of the display time zone.
+		 *
+		 * @param {object} data The destructuring object
+		 * @param {Date} data.start First day of the view
+		 * @param {Date} data.end Day after the last day of the view
+		 */
+		updateViewRange({ start, end }) {
+			const toDay = (date) => ({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })
+			const viewRange = { start: toDay(start), end: toDay(end) }
+			if (JSON.stringify(viewRange) !== JSON.stringify(this.viewRange)) {
+				this.viewRange = viewRange
+			}
+		},
+
+		/**
 		 * Resolve a reference and show it in a popover next to the clicked element.
 		 *
 		 * @param {object} data The destructuring object
@@ -527,6 +572,28 @@ export default {
 </script>
 
 <style scoped lang="scss">
+// Second time axis (scheduling time zone) in day and week view
+:deep(.scheduling-axis__time),
+:deep(.scheduling-axis__label) {
+	display: inline-block;
+	min-width: 4em;
+	text-align: end;
+}
+
+:deep(.scheduling-axis__time--scheduling) {
+	color: var(--color-text-maxcontrast);
+	margin-inline-end: var(--default-grid-baseline);
+}
+
+:deep(.scheduling-axis__label) {
+	font-weight: bold;
+	margin-inline-end: var(--default-grid-baseline);
+}
+
+:deep(.scheduling-axis__all-day) {
+	display: block;
+}
+
 .reference-popover {
 	position: absolute;
 	inset: 0;

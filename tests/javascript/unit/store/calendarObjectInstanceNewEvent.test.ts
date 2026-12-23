@@ -9,7 +9,7 @@
 
 import { createEvent, DateTimeValue } from '@nextcloud/calendar-js'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { mapEventComponentToEventObject } from '@/models/event.js'
 import getTimezoneManager from '@/services/timezoneDataProviderService.js'
 import useCalendarObjectInstanceStore from '@/store/calendarObjectInstance.js'
@@ -37,7 +37,7 @@ function storeWithNewEvent(timezoneId: string) {
 const unixTime = (iso: string) => Date.parse(iso) / 1000
 
 describe('store/calendarObjectInstance updateTimeOfNewEvent', () => {
-	beforeAll(() => {
+	it('runs the browser in a zone different from the zones used below', () => {
 		expect(new Date(2027, 0, 1).getTimezoneOffset()).toEqual(480)
 	})
 

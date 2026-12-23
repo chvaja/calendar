@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -48,5 +48,37 @@ describe('components/CalendarGrid', () => {
 		const wrapper = mountGrid()
 
 		expect(wrapper.vm.options.eventColor).toBeUndefined()
+	})
+
+	describe('second time axis', () => {
+		const gridThis = (overrides = {}) => ({
+			isWidget: false,
+			timezoneId: 'Europe/Athens',
+			schedulingTimezoneId: 'Europe/Prague',
+			timezoneLabels: {},
+			viewRange: { start: { year: 2027, month: 1, day: 11 }, end: { year: 2027, month: 1, day: 18 } },
+			...overrides,
+		})
+
+		it('computes the time of the scheduling time zone for a slot', () => {
+			const hooks = CalendarGrid.computed.schedulingAxisHooks.call(gridThis())
+
+			const content = hooks.slotLabelContent({ time: { milliseconds: 10 * 3600 * 1000 }, text: '10:00' })
+
+			expect(content.domNodes.map((node) => node.textContent)).toEqual([expect.stringMatching(/^9:00/), '10:00'])
+		})
+
+		it('has no hooks in the widget, without a scheduling time zone or before the view is known', () => {
+			expect(CalendarGrid.computed.schedulingAxisHooks.call(gridThis({ isWidget: true }))).toBeNull()
+			expect(CalendarGrid.computed.schedulingAxisHooks.call(gridThis({ schedulingTimezoneId: null }))).toBeNull()
+			expect(CalendarGrid.computed.schedulingAxisHooks.call(gridThis({ viewRange: null }))).toBeNull()
+		})
+
+		it('keeps the views of the date formatting config and adds no hooks to the widget', () => {
+			const wrapper = mountGrid()
+
+			expect(wrapper.vm.options.views).toBeDefined()
+			expect(wrapper.vm.options.slotLabelContent).toBeUndefined()
+		})
 	})
 })
