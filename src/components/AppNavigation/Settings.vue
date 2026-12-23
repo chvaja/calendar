@@ -155,6 +155,13 @@
 					</NcFormGroup>
 				</NcAppSettingsSection>
 				<NcAppSettingsSection
+					id="settings-modal-timezones"
+					:name="t('calendar', 'Time zones')"
+					:description="t('calendar', 'Use two time zones when you travel but plan in another one: see your calendar in local time while new events keep the time zone your work runs in.')">
+					<SettingsTimezoneSelect />
+					<SettingsTimezoneSelect scheduling />
+				</NcAppSettingsSection>
+				<NcAppSettingsSection
 					v-if="isDelegationSupported"
 					id="settings-modal-delegation"
 					:name="t('calendar', 'Delegation')">

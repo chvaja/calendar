@@ -131,8 +131,22 @@ export function schedulingWallTime(referenceDay: Day, slotMinutes: number, displ
  * @param displayTzId Display time zone
  */
 export function referenceDay(range: DayRange, now: Date, displayTzId: string): Day {
-	const display = getZone(displayTzId)
-	const shifted = new Date(now.getTime() + display.offsetForArray(
+	const today = dayInZone(now, displayTzId)
+	if (compareDays(today, range.start) >= 0 && compareDays(today, range.end) < 0) {
+		return today
+	}
+	return range.start
+}
+
+/**
+ * The calendar day of an instant in a time zone.
+ *
+ * @param now Instant
+ * @param timezoneId IANA identifier
+ */
+function dayInZone(now: Date, timezoneId: string): Day {
+	const zone = getZone(timezoneId)
+	const shifted = new Date(now.getTime() + zone.offsetForArray(
 		now.getUTCFullYear(),
 		now.getUTCMonth() + 1,
 		now.getUTCDate(),
@@ -140,11 +154,16 @@ export function referenceDay(range: DayRange, now: Date, displayTzId: string): D
 		now.getUTCMinutes(),
 		0,
 	) * 1000)
-	const today = { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() }
-	if (compareDays(today, range.start) >= 0 && compareDays(today, range.end) < 0) {
-		return today
-	}
-	return range.start
+	return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() }
+}
+
+/**
+ * Abbreviation of a time zone as the axis shows it today, unless the user set a label.
+ *
+ * @param timezoneId IANA identifier
+ */
+export function todayAbbreviation(timezoneId: string): string {
+	return automaticAbbreviation(timezoneId, dayInZone(new Date(), timezoneId))
 }
 
 /**

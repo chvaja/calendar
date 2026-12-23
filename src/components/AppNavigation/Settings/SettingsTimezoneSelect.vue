@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<li class="settings-fieldset-interior-item settings-fieldset-interior-item--timezone">
+	<div class="timezone-field">
 		<label :for="inputId">
 			{{ fieldLabel }}
 		</label>
@@ -12,16 +12,18 @@
 			v-model="timezone"
 			:uid="inputId"
 			:additionalTimezones="additionalTimezones" />
-		<p v-if="scheduling" class="settings-fieldset-interior-item__hint">
-			{{ $t('calendar', 'New events are created and invitations sent in this time zone. If it differs from the display time zone, it is shown as a second time axis in day and week view.') }}
+		<p class="timezone-field__hint">
+			{{ fieldHint }}
 		</p>
 		<NcTextField
 			v-if="labelTimezoneId"
 			v-model="timezoneLabel"
-			class="settings-fieldset-interior-item__label-field"
-			:label="$t('calendar', 'Label')"
+			class="timezone-field__abbreviation"
+			:label="$t('calendar', 'Abbreviation above the time axis')"
+			:placeholder="automaticAbbreviation"
+			:helperText="$t('calendar', 'Shown above this time axis in day and week view. Leave empty for the standard abbreviation ({abbreviation}). Saved for this time zone only.', { abbreviation: automaticAbbreviation })"
 			:maxlength="8" />
-	</li>
+	</div>
 </template>
 
 <script>
@@ -31,6 +33,7 @@ import {
 import { NcTextField, NcTimezonePicker as TimezonePicker } from '@nextcloud/vue'
 import debounce from 'debounce'
 import { mapState, mapStores } from 'pinia'
+import { todayAbbreviation } from '@/fullcalendar/rendering/schedulingTimezoneAxis.ts'
 import useSettingsStore from '@/store/settings.js'
 import logger from '@/utils/logger.js'
 import { randomId } from '@/utils/randomId.js'
@@ -72,8 +75,28 @@ export default {
 
 		fieldLabel() {
 			return this.scheduling
-				? this.$t('calendar', 'Scheduling time zone')
-				: this.$t('calendar', 'Display time zone')
+				? this.$t('calendar', 'Create new events in')
+				: this.$t('calendar', 'Show the calendar in')
+		},
+
+		fieldHint() {
+			return this.scheduling
+				? this.$t('calendar', 'New events, meetings created from proposals and new booking pages use this time zone, so invitations show this time to attendees. If it differs from the zone above, day and week view show a second time axis for it.')
+				: this.$t('calendar', 'Events are placed in the day and week view by this time zone. "Automatic" follows the time zone of your device, so it changes on its own when you travel.')
+		},
+
+		/**
+		 * Abbreviation the axis shows for this zone today when no custom one is set
+		 *
+		 * @return {string}
+		 */
+		automaticAbbreviation() {
+			try {
+				return todayAbbreviation(this.labelTimezoneId)
+			} catch (error) {
+				logger.debug('Could not determine the abbreviation of the time zone', { error })
+				return ''
+			}
 		},
 
 		/**
@@ -164,18 +187,20 @@ export default {
 </script>
 
 <style scoped>
-/* Ensure the label sits on top of the timezone picker rather than inline */
-.settings-fieldset-interior-item--timezone {
+.timezone-field {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
+	margin-block-end: calc(var(--default-grid-baseline) * 4);
 }
 
-.settings-fieldset-interior-item__hint {
+.timezone-field__hint {
 	color: var(--color-text-maxcontrast);
 }
 
-.settings-fieldset-interior-item__label-field {
-	margin-top: calc(var(--default-grid-baseline) * 2);
+.timezone-field__abbreviation {
+	margin-block-start: calc(var(--default-grid-baseline) * 2);
+	padding-inline-start: calc(var(--default-grid-baseline) * 4);
+	border-inline-start: var(--border-width-input-focused, 2px) solid var(--color-border);
 }
 </style>
