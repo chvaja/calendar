@@ -25,8 +25,6 @@
 				<NcAppSettingsSection
 					id="settings-modal-general"
 					:name="t('calendar', 'General')">
-					<SettingsTimezoneSelect />
-					<SettingsTimezoneSelect scheduling />
 					<CalendarPicker
 						:value="defaultCalendar"
 						:calendars="defaultCalendarOptions"
@@ -156,10 +154,8 @@
 				</NcAppSettingsSection>
 				<NcAppSettingsSection
 					id="settings-modal-timezones"
-					:name="t('calendar', 'Time zones')"
-					:description="t('calendar', 'Use two time zones when you travel but plan in another one: see your calendar in local time while new events keep the time zone your work runs in.')">
-					<SettingsTimezoneSelect />
-					<SettingsTimezoneSelect scheduling />
+					:name="t('calendar', 'Time zones')">
+					<SettingsTimezoneSection />
 				</NcAppSettingsSection>
 				<NcAppSettingsSection
 					v-if="isDelegationSupported"
@@ -200,7 +196,7 @@ import EventLegend from '@/components/AppNavigation/Settings/EventLegend.vue'
 import SettingsAttachmentsFolder from '@/components/AppNavigation/Settings/SettingsAttachmentsFolder.vue'
 import SettingsDelegationSection from '@/components/AppNavigation/Settings/SettingsDelegationSection.vue'
 import SettingsImportSection from '@/components/AppNavigation/Settings/SettingsImportSection.vue'
-import SettingsTimezoneSelect from '@/components/AppNavigation/Settings/SettingsTimezoneSelect.vue'
+import SettingsTimezoneSection from '@/components/AppNavigation/Settings/SettingsTimezoneSection.vue'
 import ShortcutOverview from '@/components/AppNavigation/Settings/ShortcutOverview.vue'
 import CalendarPicker from '@/components/Shared/CalendarPicker.vue'
 import { getDefaultAlarms } from '@/defaults/defaultAlarmProvider.js'
@@ -225,7 +221,7 @@ export default {
 		NcSelect,
 		CalendarPicker,
 		SettingsImportSection,
-		SettingsTimezoneSelect,
+		SettingsTimezoneSection,
 		SettingsAttachmentsFolder,
 		SettingsDelegationSection,
 		ShortcutOverview,

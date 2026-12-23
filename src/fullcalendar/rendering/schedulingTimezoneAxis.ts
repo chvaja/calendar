@@ -144,7 +144,7 @@ export function referenceDay(range: DayRange, now: Date, displayTzId: string): D
  * @param now Instant
  * @param timezoneId IANA identifier
  */
-function dayInZone(now: Date, timezoneId: string): Day {
+export function dayInZone(now: Date, timezoneId: string): Day {
 	const zone = getZone(timezoneId)
 	const shifted = new Date(now.getTime() + zone.offsetForArray(
 		now.getUTCFullYear(),
