@@ -189,7 +189,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_api_version', 'v4'],
 				['timezone', 'Europe/Berlin'],
 				['scheduling_timezone', 'Europe/Prague'],
-				['timezone_labels', new \stdClass()],
+				['timezone_labels', []],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],
@@ -213,6 +213,45 @@ class CalendarInitialStateServiceTest extends TestCase {
 			]);
 
 		$this->service->run();
+	}
+
+	/**
+	 * The server silently drops initial state that is not a scalar, array or JsonSerializable
+	 * (an stdClass was dropped, so saved axis labels were gone after a reload).
+	 */
+	public function testTimezoneLabelsAreProvidedInAFormTheServerAccepts(): void {
+		$this->config->method('getAppValue')
+			->willReturnCallback(static fn (string $app, string $key, string $default = '') => $default);
+		$this->config->method('getUserValue')
+			->willReturnCallback(static fn (string $user, string $app, string $key, string $default = '') => $key === 'timezoneLabels'
+				? '{"America/New_York":"NYC","Asia/Tokyo":"TYO"}'
+				: $default);
+		$provided = [];
+		$this->initialStateService->method('provideInitialState')
+			->willReturnCallback(static function (string $key, $data) use (&$provided): void {
+				$provided[$key] = $data;
+			});
+		$this->service = new CalendarInitialStateService(
+			$this->appName,
+			$this->initialStateService,
+			$this->appManager,
+			$this->config,
+			$this->appConfig,
+			$this->appointmentContfigService,
+			$this->compareVersion,
+			$this->userId,
+			$this->resourceManager,
+			$this->roomManager,
+			$this->queue,
+			$this->groupManager,
+			$this->userManager,
+		);
+
+		$this->service->runForEditor();
+
+		$labels = $provided['timezone_labels'];
+		self::assertTrue(is_scalar($labels) || is_array($labels) || $labels instanceof \JsonSerializable);
+		self::assertSame(['America/New_York' => 'NYC', 'Asia/Tokyo' => 'TYO'], $labels);
 	}
 
 	public function testRunAnonymously(): void {
@@ -309,7 +348,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_api_version', 'v4'],
 				['timezone', 'Europe/Berlin'],
 				['scheduling_timezone', 'Europe/Prague'],
-				['timezone_labels', new \stdClass()],
+				['timezone_labels', []],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],
@@ -442,7 +481,7 @@ class CalendarInitialStateServiceTest extends TestCase {
 				['talk_api_version', 'v1'],
 				['timezone', 'Europe/Berlin'],
 				['scheduling_timezone', 'Europe/Prague'],
-				['timezone_labels', new \stdClass()],
+				['timezone_labels', []],
 				['attachments_folder', '/Calendar'],
 				['slot_duration', '00:15:00'],
 				['default_reminder_part_day', '-900'],

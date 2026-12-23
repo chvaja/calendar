@@ -17,6 +17,9 @@ import useTasksStore from '@/store/unscheduledTasks.js'
 import { logInfo } from '@/utils/logger.js'
 import { timezoneForNewEvent } from '@/utils/timezoneForNewEvent.ts'
 
+// Tail of the queue of saves of time zone labels, see setTimezoneLabel
+let timezoneLabelSave = Promise.resolve()
+
 export default defineStore('settings', {
 	state: () => {
 		return {
@@ -356,18 +359,29 @@ export default defineStore('settings', {
 		 * @return {Promise<void>}
 		 */
 		async setTimezoneLabel({ timezoneId, label }) {
-			const labels = { ...this.timezoneLabels }
-			if (label) {
-				labels[timezoneId] = label
-			} else {
-				delete labels[timezoneId]
-			}
-			if (JSON.stringify(labels) === JSON.stringify(this.timezoneLabels)) {
-				return
-			}
+			// All labels are one setting: saves run one after another, each on top of the previous one
+			const previousSave = timezoneLabelSave
+			let finishSave
+			timezoneLabelSave = new Promise((resolve) => {
+				finishSave = resolve
+			})
+			await previousSave
+			try {
+				const labels = { ...this.timezoneLabels }
+				if (label) {
+					labels[timezoneId] = label
+				} else {
+					delete labels[timezoneId]
+				}
+				if (JSON.stringify(labels) === JSON.stringify(this.timezoneLabels)) {
+					return
+				}
 
-			await setConfig('timezoneLabels', JSON.stringify(labels))
-			this.timezoneLabels = labels
+				await setConfig('timezoneLabels', JSON.stringify(labels))
+				this.timezoneLabels = labels
+			} finally {
+				finishSave()
+			}
 		},
 
 		/**
@@ -495,7 +509,8 @@ Initial settings:
 			this.tasksEnabled = tasksEnabled
 			this.timezone = timezone
 			this.schedulingTimezone = schedulingTimezone ?? 'automatic'
-			this.timezoneLabels = timezoneLabels ?? {}
+			// The server sends an empty object as an empty array
+			this.timezoneLabels = Array.isArray(timezoneLabels) ? {} : (timezoneLabels ?? {})
 			this.hideEventExport = hideEventExport
 			this.forceEventAlarmType = forceEventAlarmType
 			this.disableAppointments = disableAppointments

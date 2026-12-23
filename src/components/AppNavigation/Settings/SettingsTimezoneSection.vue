@@ -71,12 +71,14 @@
 					</label>
 					<NcTextField
 						:id="workLabelId"
-						v-model="workLabel"
+						:modelValue="workLabel.text.value"
 						:label="t('calendar', 'Label above the work-zone axis')"
 						labelOutside
 						:placeholder="abbreviationOf(workTimezone)"
 						:maxlength="LABEL_MAX_LENGTH"
-						@update:modelValue="saveWorkLabel(workTimezone, $event)" />
+						@update:modelValue="workLabel.onInput"
+						@change="workLabel.flush"
+						@blur="workLabel.flush" />
 				</div>
 				<div class="timezone-settings__field">
 					<label :for="localLabelId" class="timezone-settings__label">
@@ -84,12 +86,14 @@
 					</label>
 					<NcTextField
 						:id="localLabelId"
-						v-model="localLabel"
+						:modelValue="localLabel.text.value"
 						:label="t('calendar', 'Label above the local axis')"
 						labelOutside
 						:placeholder="abbreviationOf(resolvedDisplayTimezone)"
 						:maxlength="LABEL_MAX_LENGTH"
-						@update:modelValue="saveLocalLabel(resolvedDisplayTimezone, $event)" />
+						@update:modelValue="localLabel.onInput"
+						@change="localLabel.flush"
+						@blur="localLabel.flush" />
 				</div>
 				<p class="timezone-settings__hint">
 					{{ t('calendar', 'Leave empty to use the standard abbreviation.') }}
@@ -105,9 +109,9 @@ import type { TimezoneMode } from '@/utils/timezoneSettings.ts'
 import { showInfo } from '@nextcloud/dialogs'
 import { getCanonicalLocale, t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch, NcFormBox, NcTextField, NcTimezonePicker } from '@nextcloud/vue'
-import debounce from 'debounce'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
+import { useTimezoneLabelField } from '@/composables/useTimezoneLabelField.ts'
 import { todayAbbreviation } from '@/fullcalendar/rendering/schedulingTimezoneAxis.ts'
 import useSettingsStore from '@/store/settings.js'
 import logger from '@/utils/logger.js'
@@ -115,7 +119,6 @@ import { randomId } from '@/utils/randomId.js'
 import { meetingExample, schedulingTimezoneForMode, timezoneModeOf } from '@/utils/timezoneSettings.ts'
 
 const LABEL_MAX_LENGTH = 8
-const LABEL_SAVE_DELAY = 600
 
 const settingsStore = useSettingsStore()
 const { timezone, schedulingTimezone, timezoneLabels, getResolvedTimezone: resolvedDisplayTimezone } = storeToRefs(settingsStore)
@@ -202,27 +205,16 @@ function abbreviationOf(timezoneId: string): string {
 }
 
 const labelsOpen = ref([workTimezone.value, resolvedDisplayTimezone.value].some((timezoneId) => !!timezoneLabels.value[timezoneId]))
-const workLabel = ref('')
-const localLabel = ref('')
-
-watch([workTimezone, timezoneLabels], () => {
-	workLabel.value = timezoneLabels.value[workTimezone.value] || ''
-}, { immediate: true })
-watch([resolvedDisplayTimezone, timezoneLabels], () => {
-	localLabel.value = timezoneLabels.value[resolvedDisplayTimezone.value] || ''
-}, { immediate: true })
-
-// One debounce per field, so typing in the second one does not drop the pending save of the first
+const labelOf = (timezoneId: string) => timezoneLabels.value[timezoneId] ?? ''
 /**
- * Saves a label after the user stopped typing
+ * @param timezoneId The time zone the label belongs to
+ * @param label The label, empty to remove it
  */
-function createLabelSaver() {
-	return debounce((timezoneId: string, label: string) => {
-		settingsStore.setTimezoneLabel({ timezoneId, label }).catch(reportSaveError)
-	}, LABEL_SAVE_DELAY)
+function saveLabel(timezoneId: string, label: string) {
+	settingsStore.setTimezoneLabel({ timezoneId, label }).catch(reportSaveError)
 }
-const saveWorkLabel = createLabelSaver()
-const saveLocalLabel = createLabelSaver()
+const workLabel = useTimezoneLabelField(workTimezone, labelOf, saveLabel)
+const localLabel = useTimezoneLabelField(resolvedDisplayTimezone, labelOf, saveLabel)
 
 /**
  * @param event Toggle event of the details element

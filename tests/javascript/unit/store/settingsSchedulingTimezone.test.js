@@ -94,4 +94,35 @@ describe('store/settings scheduling time zone', () => {
 		expect(setConfig).toHaveBeenLastCalledWith('timezoneLabels', '{}')
 		expect(store.timezoneLabels).toEqual({})
 	})
+
+	it('keeps both labels when two saves overlap', async () => {
+		let releaseFirst
+		setConfig.mockImplementationOnce(() => new Promise((resolve) => {
+			releaseFirst = resolve
+		}))
+
+		const first = store.setTimezoneLabel({ timezoneId: 'America/New_York', label: 'NYC' })
+		const second = store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })
+		await vi.waitFor(() => expect(releaseFirst).toBeDefined())
+		releaseFirst()
+		await Promise.all([first, second])
+
+		expect(setConfig).toHaveBeenLastCalledWith('timezoneLabels', '{"America/New_York":"NYC","Asia/Tokyo":"TYO"}')
+		expect(store.timezoneLabels).toEqual({ 'America/New_York': 'NYC', 'Asia/Tokyo': 'TYO' })
+	})
+
+	it('goes on saving after a failed save', async () => {
+		setConfig.mockRejectedValueOnce(new Error('offline'))
+
+		await expect(store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })).rejects.toThrow('offline')
+		await store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })
+
+		expect(store.timezoneLabels).toEqual({ 'Asia/Tokyo': 'TYO' })
+	})
+
+	it('reads the empty labels the server sends as an empty array', () => {
+		store.loadSettingsFromServer({ timezoneLabels: [] })
+
+		expect(store.timezoneLabels).toEqual({})
+	})
 })

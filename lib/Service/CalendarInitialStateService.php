@@ -152,7 +152,8 @@ class CalendarInitialStateService {
 		$this->initialStateService->provideInitialState('app_version', $appVersion);
 		$this->initialStateService->provideInitialState('timezone', $timezone);
 		$this->initialStateService->provideInitialState('scheduling_timezone', $schedulingTimezone);
-		$this->initialStateService->provideInitialState('timezone_labels', (object)$timezoneLabels);
+		// An array: the server drops initial state of any other object type (stdClass)
+		$this->initialStateService->provideInitialState('timezone_labels', $timezoneLabels);
 		$this->initialStateService->provideInitialState('attachments_folder', $attachmentsFolder);
 		$this->initialStateService->provideInitialState('default_reminder_part_day', $defaultReminderPartDay);
 		$this->initialStateService->provideInitialState('default_reminder_full_day', $defaultReminderFullDay);
