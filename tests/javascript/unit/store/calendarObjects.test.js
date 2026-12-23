@@ -202,4 +202,28 @@ describe('store/calendarObjects test suite', () => {
 			expect(toRaw(store.calendarObjects.a)).toBe(incoming)
 		})
 	})
+
+	// New timed events are created in the scheduling time zone: the instant of the
+	// selection stays the same, only the zone of DTSTART changes
+	describe('createNewEvent', () => {
+		it('keeps the instant and expresses it in the requested time zone', async () => {
+			const store = useCalendarObjectsStore()
+			// 10:00 in Athens (UTC+2 in January)
+			const start = Date.parse('2027-01-11T08:00:00Z') / 1000
+
+			const calendarObject = await store.createNewEvent({
+				start,
+				end: start + 3600,
+				timezoneId: 'Europe/Prague',
+				isAllDay: false,
+				calendarId: 'calendar-1',
+			})
+
+			const { startDate, endDate } = calendarObject.calendarComponent.getFirstComponent('VEVENT')
+			expect(startDate.timezoneId).toEqual('Europe/Prague')
+			expect([startDate.year, startDate.month, startDate.day, startDate.hour, startDate.minute]).toEqual([2027, 1, 11, 9, 0])
+			expect([endDate.timezoneId, endDate.hour]).toEqual(['Europe/Prague', 10])
+			expect(startDate.jsDate.getTime() / 1000).toEqual(start)
+		})
+	})
 })
