@@ -21,38 +21,36 @@ export interface DayRange {
 const SECONDS_PER_DAY = 24 * 60 * 60
 const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
-const MAX_DAYS_IN_VIEW = 400
-
-const NOON_MINUTES = 12 * MINUTES_PER_HOUR
-
-const getZone = (timezoneId: string) => getTimezoneManager().getTimezoneForId(timezoneId)!
-
-const toDate = (day: Day) => DateTimeValue.fromData({ ...day, isDate: true })
-
-const toDay = ({ year, month, day }: DateTimeValue): Day => ({ year, month, day })
+const NOON = 12
 
 /**
- * @param day Day in the time zone
- * @param minutes Minutes since midnight
  * @param timezoneId IANA identifier
  */
-function wallClockAt(day: Day, minutes: number, timezoneId: string) {
-	return DateTimeValue.fromData(
-		{ ...day, hour: Math.floor(minutes / MINUTES_PER_HOUR), minute: minutes % MINUTES_PER_HOUR },
-		getZone(timezoneId),
-	)
+export function isKnownZone(timezoneId: string): boolean {
+	return !!getTimezoneManager().getTimezoneForId(timezoneId)
 }
 
 /**
- * @param range Days of the view
+ * @param timezoneId IANA identifier
  */
-function daysInRange(range: DayRange): Day[] {
-	const days: Day[] = []
-	const last = toDate(range.end)
-	for (const day = toDate(range.start); day.compare(last) < 0 && days.length < MAX_DAYS_IN_VIEW; day.addDuration(DurationValue.fromSeconds(SECONDS_PER_DAY))) {
-		days.push(toDay(day))
+function getZone(timezoneId: string) {
+	const zone = getTimezoneManager().getTimezoneForId(timezoneId)
+	if (!zone) {
+		throw new Error(`Unknown time zone ${timezoneId}`)
 	}
-	return days
+	return zone
+}
+
+const toDate = (day: Day) => DateTimeValue.fromData({ ...day, isDate: true })
+
+/**
+ * @param day Day in the time zone
+ * @param hour Hour in the time zone
+ * @param minute Minute in the time zone
+ * @param timezoneId IANA identifier
+ */
+function wallClockAt(day: Day, hour: number, minute: number, timezoneId: string) {
+	return DateTimeValue.fromData({ ...day, hour, minute }, getZone(timezoneId))
 }
 
 /**
@@ -62,28 +60,27 @@ function daysInRange(range: DayRange): Day[] {
  * @param displayTzId Display time zone
  * @param schedulingTzId Scheduling time zone
  */
-function offsetDifference(day: Day, displayTzId: string, schedulingTzId: string) {
-	const noon = wallClockAt(day, NOON_MINUTES, displayTzId)
+export function offsetDifference(day: Day, displayTzId: string, schedulingTzId: string): number {
+	const noon = wallClockAt(day, NOON, 0, displayTzId)
 	return noon.getInTimezone(getZone(schedulingTzId)).utcOffset() - noon.utcOffset()
 }
 
 /**
- * Wall clock time in the scheduling zone at the given slot of the display zone.
- * The day is intentionally dropped.
+ * Wall clock time in the scheduling zone at a slot of the display zone, without the day.
  *
- * @param referenceDay Day (in the display zone) the axis is valid for
- * @param slotMinutes Minutes since midnight of the slot in the display zone
+ * @param referenceDay Day in the display zone
+ * @param hour Hour of the slot in the display zone
+ * @param minute Minute of the slot in the display zone
  * @param displayTzId Display time zone
  * @param schedulingTzId Scheduling time zone
  */
-export function schedulingWallTime(referenceDay: Day, slotMinutes: number, displayTzId: string, schedulingTzId: string): { hour: number, minute: number } {
-	const { hour, minute } = wallClockAt(referenceDay, slotMinutes, displayTzId).getInTimezone(getZone(schedulingTzId))
-	return { hour, minute }
+export function schedulingWallTime(referenceDay: Day, hour: number, minute: number, displayTzId: string, schedulingTzId: string): { hour: number, minute: number } {
+	const time = wallClockAt(referenceDay, hour, minute, displayTzId).getInTimezone(getZone(schedulingTzId))
+	return { hour: time.hour, minute: time.minute }
 }
 
 /**
- * The day the second axis is valid for: today in the display zone when it is
- * visible, otherwise the first day of the view.
+ * Today in the display zone when the view shows it, otherwise the first day of the view.
  *
  * @param range Days of the view
  * @param now Current instant
@@ -96,27 +93,23 @@ export function referenceDay(range: DayRange, now: Date, displayTzId: string): D
 }
 
 /**
- * The calendar day of an instant in a time zone.
- *
  * @param now Instant
  * @param timezoneId IANA identifier
  */
 export function dayInZone(now: Date, timezoneId: string): Day {
-	return toDay(DateTimeValue.fromJSDate(now, true).getInTimezone(getZone(timezoneId)))
+	const { year, month, day } = DateTimeValue.fromJSDate(now, true).getInTimezone(getZone(timezoneId))
+	return { year, month, day }
 }
 
 /**
- * Abbreviation of a time zone as the axis shows it today, unless the user set a label.
- *
  * @param timezoneId IANA identifier
  */
 export function todayAbbreviation(timezoneId: string): string {
-	return automaticAbbreviation(timezoneId, dayInZone(new Date(), timezoneId))
+	return isKnownZone(timezoneId) ? automaticAbbreviation(timezoneId, dayInZone(new Date(), timezoneId)) : ''
 }
 
 /**
- * First day of the view on which the difference between the zones differs from the
- * one of the reference day (e.g. daylight saving time changes in one zone only).
+ * First day of the view on which the difference between the zones differs from the one of the reference day.
  *
  * @param range Days of the view
  * @param reference The reference day of the axis
@@ -125,28 +118,24 @@ export function todayAbbreviation(timezoneId: string): string {
  */
 export function offsetChangeInRange(range: DayRange, reference: Day, displayTzId: string, schedulingTzId: string): Day | null {
 	const base = offsetDifference(reference, displayTzId, schedulingTzId)
-	return daysInRange(range).find((day) => offsetDifference(day, displayTzId, schedulingTzId) !== base) ?? null
+	const last = toDate(range.end)
+	for (const date = toDate(range.start); date.compare(last) < 0; date.addDuration(DurationValue.fromSeconds(SECONDS_PER_DAY))) {
+		const day = { year: date.year, month: date.month, day: date.day }
+		if (offsetDifference(day, displayTzId, schedulingTzId) !== base) {
+			return day
+		}
+	}
+	return null
 }
 
 /**
- * Whether both zones show the same wall clock time on every day of the view.
- *
- * @param range Days of the view
- * @param displayTzId Display time zone
- * @param schedulingTzId Scheduling time zone
- */
-export function sameOffsetInRange(range: DayRange, displayTzId: string, schedulingTzId: string): boolean {
-	return daysInRange(range).every((day) => offsetDifference(day, displayTzId, schedulingTzId) === 0)
-}
-
-/**
- * Abbreviation of a time zone (e.g. CET) from its VTIMEZONE data, or the offset as fallback.
+ * Abbreviation (e.g. CET) from the VTIMEZONE data, the offset as fallback.
  *
  * @param timezoneId IANA identifier
  * @param day Day to determine the abbreviation for
  */
 function automaticAbbreviation(timezoneId: string, day: Day): string {
-	const offset = wallClockAt(day, NOON_MINUTES, timezoneId).utcOffset()
+	const offset = wallClockAt(day, NOON, 0, timezoneId).utcOffset()
 	// UTC has no VTIMEZONE data
 	for (const component of getZone(timezoneId).toICALJs()?.getAllSubcomponents() ?? []) {
 		const target = component.getFirstPropertyValue('tzoffsetto') as { toSeconds?: () => number } | null
@@ -162,8 +151,6 @@ function automaticAbbreviation(timezoneId: string, day: Day): string {
 }
 
 /**
- * Offset to UTC as a label, e.g. UTC+2, UTC+5:30 or UTC-3.
- *
  * @param offsetSeconds Offset in seconds, east of UTC positive
  */
 export function formatUtcOffset(offsetSeconds: number): string {
@@ -175,8 +162,6 @@ export function formatUtcOffset(offsetSeconds: number): string {
 }
 
 /**
- * Label above an axis: the custom label of the zone, otherwise its abbreviation.
- *
  * @param timezoneId IANA identifier
  * @param day Day the label is valid for
  * @param labels Custom labels by time zone

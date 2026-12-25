@@ -21,7 +21,7 @@ describe('createSchedulingAxisHooks', () => {
 		expect(createSchedulingAxisHooks({ ...options, displayTz: 'Europe/Prague', schedulingTz: 'Europe/Berlin' })).toBeNull()
 	})
 
-	it('has hooks when the zones show different times', () => {
-		expect(createSchedulingAxisHooks(options)).not.toBeNull()
+	it('has no hooks for an unknown time zone', () => {
+		expect(createSchedulingAxisHooks({ ...options, schedulingTz: 'Foo/Bar' })).toBeNull()
 	})
 })

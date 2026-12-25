@@ -3,23 +3,20 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Logic behind the second time axis: wall clock conversion across offsets, daylight
-// saving time, half hour zones, and when the axis is shown. Uses the real zone data.
-
 import { describe, expect, it } from 'vitest'
 import {
 	axisLabel,
 	formatUtcOffset,
 	offsetChangeInRange,
 	referenceDay,
-	sameOffsetInRange,
 	schedulingWallTime,
+	todayAbbreviation,
 } from '@/fullcalendar/rendering/schedulingTimezoneAxis.ts'
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d })
 function wall(referenceDayValue: ReturnType<typeof day>, time: string, display: string, scheduling: string) {
 	const [h, m] = time.split(':').map(Number)
-	const { hour, minute } = schedulingWallTime(referenceDayValue, h * 60 + m, display, scheduling)
+	const { hour, minute } = schedulingWallTime(referenceDayValue, h, m, display, scheduling)
 	return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
 
@@ -52,18 +49,6 @@ describe('schedulingWallTime', () => {
 	})
 })
 
-describe('sameOffsetInRange', () => {
-	const week = { start: day(2027, 1, 11), end: day(2027, 1, 18) }
-
-	it('hides the axis for zones with the same offset all week', () => {
-		expect(sameOffsetInRange(week, 'Europe/Prague', 'Europe/Berlin')).toBe(true)
-	})
-
-	it('shows the axis for zones with a different offset', () => {
-		expect(sameOffsetInRange(week, 'Europe/Prague', 'Europe/London')).toBe(false)
-	})
-})
-
 describe('offsetChangeInRange', () => {
 	it('finds the day on which only one zone changes its offset', () => {
 		const week = { start: day(2027, 3, 8), end: day(2027, 3, 15) }
@@ -87,9 +72,14 @@ describe('referenceDay', () => {
 	})
 
 	it('takes today in the display zone, not in UTC', () => {
-		// 23:30 UTC on the 13th is already the 14th in Auckland (UTC+13)
 		expect(referenceDay(week, new Date('2027-01-13T23:30:00Z'), 'Pacific/Auckland')).toEqual(day(2027, 1, 14))
 		expect(referenceDay(week, new Date('2027-01-13T23:30:00Z'), 'America/New_York')).toEqual(day(2027, 1, 13))
+	})
+})
+
+describe('todayAbbreviation', () => {
+	it('is empty for an unknown time zone', () => {
+		expect(todayAbbreviation('Foo/Bar')).toEqual('')
 	})
 })
 

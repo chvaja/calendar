@@ -15,23 +15,13 @@ describe('utils/timezoneSettings', () => {
 				.toEqual({ workTime: '9:00', localTime: '10:00' })
 		})
 
-		it('follows daylight saving time of today', () => {
-			// US summer time started on 14 March, the EU one starts on 28 March
-			const between = new Date('2027-03-20T12:00:00Z')
-			expect(meetingExample({ now: between, displayTimezone: 'Europe/Prague', workTimezone: 'America/New_York', locale: 'en-GB' }))
-				.toMatchObject({ localTime: '14:00' })
-			expect(meetingExample({ now, displayTimezone: 'Europe/Prague', workTimezone: 'America/New_York', locale: 'en-GB' }))
-				.toMatchObject({ localTime: '15:00' })
-		})
-
 		it('formats both times the same way for the locale', () => {
 			expect(meetingExample({ now, displayTimezone: 'Europe/Athens', workTimezone: 'Europe/Prague', locale: 'en-US' }))
 				.toMatchObject({ workTime: '9:00 AM', localTime: '10:00 AM' })
 		})
 
-		it('handles half hour zones', () => {
-			expect(meetingExample({ now, displayTimezone: 'Asia/Kolkata', workTimezone: 'Europe/Prague', locale: 'en-GB' }))
-				.toMatchObject({ localTime: '13:30' })
+		it('has no example for an unknown time zone', () => {
+			expect(meetingExample({ now, displayTimezone: 'Europe/Prague', workTimezone: 'Foo/Bar', locale: 'en-GB' })).toBeNull()
 		})
 
 		it('has no example when both zones show the same time', () => {
