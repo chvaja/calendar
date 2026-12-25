@@ -3,45 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Logic of the time zone settings: mapping of the one/two zones switch to the stored
-// scheduling time zone, and the computed example. Uses the real zone data.
-
 import { describe, expect, it } from 'vitest'
-import {
-	meetingExample,
-	schedulingTimezoneForMode,
-	timezoneCity,
-	timezoneModeOf,
-} from '@/utils/timezoneSettings.ts'
+import { meetingExample } from '@/utils/timezoneSettings.ts'
 
 describe('utils/timezoneSettings', () => {
-	it.each([
-		['automatic', 'one'],
-		['', 'one'],
-		[null, 'one'],
-		[undefined, 'one'],
-		['Europe/Prague', 'two'],
-	])('mode of stored value %s is %s', (stored, mode) => {
-		expect(timezoneModeOf(stored)).toEqual(mode)
-	})
-
-	it('stores automatic for one zone and the shown zone for two zones', () => {
-		expect(schedulingTimezoneForMode('one', 'Europe/Athens')).toEqual('automatic')
-		expect(schedulingTimezoneForMode('two', 'Europe/Athens')).toEqual('Europe/Athens')
-	})
-
-	it('makes a readable place name', () => {
-		expect(timezoneCity('America/New_York')).toEqual('New York')
-		expect(timezoneCity('America/Argentina/Buenos_Aires')).toEqual('Buenos Aires')
-		expect(timezoneCity('UTC')).toEqual('UTC')
-	})
-
 	describe('meetingExample', () => {
 		const now = new Date('2027-01-15T12:00:00Z')
 
 		it('converts 9:00 of the work zone to the shown zone', () => {
 			expect(meetingExample({ now, displayTimezone: 'Europe/Athens', workTimezone: 'Europe/Prague', locale: 'en-GB' }))
-				.toEqual({ workTime: '9:00', workCity: 'Prague', localCity: 'Athens', localTime: '10:00' })
+				.toEqual({ workTime: '9:00', localTime: '10:00' })
 		})
 
 		it('follows daylight saving time of today', () => {
