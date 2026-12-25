@@ -3,9 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// FullCalendar content hooks that add the second (scheduling time zone) axis to the
-// day and week view. Content is built from text nodes only, labels are user input.
-
 import type { Day, DayRange } from '@/fullcalendar/rendering/schedulingTimezoneAxis.ts'
 
 import {
@@ -23,7 +20,6 @@ interface HookOptions {
 	now: Date
 	labels: Record<string, string>
 	locale?: string
-	/** Text of the marker telling the offset changes on a day, gets the formatted day */
 	changeHint: (formattedDay: string) => string
 }
 
@@ -32,20 +28,10 @@ export interface SchedulingAxisHooks {
 	allDayContent: () => { domNodes: Node[] }
 }
 
-/**
- * @param text Text of the element
- * @param className Class of the element
- */
-function span(text: string, className: string): HTMLSpanElement {
-	const element = document.createElement('span')
-	element.className = className
-	element.textContent = text
-	return element
-}
+const span = (text: string) => Object.assign(document.createElement('span'), { className: 'scheduling-axis', textContent: text })
 
 /**
- * Hooks for the second axis, or null when no second axis is needed
- * (the zones show the same time in the whole view).
+ * Hooks for the second axis, null when both zones show the same time in the whole view.
  *
  * @param options The options
  */
@@ -64,21 +50,21 @@ export function createSchedulingAxisHooks(options: HookOptions): SchedulingAxisH
 			const { hour, minute } = schedulingWallTime(reference, Math.round(time.milliseconds / 60000), displayTz, schedulingTz)
 			return {
 				domNodes: [
-					span(timeFormat.format(new Date(2000, 0, 1, hour, minute)), 'scheduling-axis__time scheduling-axis__time--scheduling'),
-					span(text, 'scheduling-axis__time'),
+					span(timeFormat.format(new Date(2000, 0, 1, hour, minute))),
+					span(text),
 				],
 			}
 		},
 		allDayContent: () => {
-			const schedulingLabel = span(axisLabel(schedulingTz, reference, labels), 'scheduling-axis__label')
+			const schedulingLabel = span(axisLabel(schedulingTz, reference, labels))
 			if (change) {
-				schedulingLabel.append(span('*', 'scheduling-axis__change'))
+				schedulingLabel.append('*')
 				schedulingLabel.title = changeHint(formatDay(change, locale))
 			}
 			return {
 				domNodes: [
 					schedulingLabel,
-					span(axisLabel(displayTz, reference, labels), 'scheduling-axis__label'),
+					span(axisLabel(displayTz, reference, labels)),
 				],
 			}
 		},
@@ -89,7 +75,7 @@ export function createSchedulingAxisHooks(options: HookOptions): SchedulingAxisH
  * @param day The day
  * @param locale Locale of the text
  */
-function formatDay(day: Day, locale?: string): string {
+function formatDay(day: Day, locale?: string) {
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 		.format(new Date(Date.UTC(day.year, day.month - 1, day.day)))
 }

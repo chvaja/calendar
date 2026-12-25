@@ -120,7 +120,6 @@ export default {
 			referenceRequest: 0,
 			updateTodayJob: null,
 			updateTodayJobPreviousDate: null,
-			// Days of the current view (display time zone), used by the second time axis
 			viewRange: null,
 		}
 	},
@@ -154,9 +153,6 @@ export default {
 		]),
 
 		/**
-		 * Content hooks of the second time axis (scheduling time zone),
-		 * only in the main app and when the zones show different times
-		 *
 		 * @return {object|null}
 		 */
 		schedulingAxisHooks() {
@@ -406,14 +402,12 @@ export default {
 
 	methods: {
 		/**
-		 * Remember the days of the view for the second time axis.
-		 * FullCalendar hands out dates whose UTC fields are the wall clock of the display time zone.
-		 *
 		 * @param {object} data The destructuring object
 		 * @param {Date} data.start First day of the view
 		 * @param {Date} data.end Day after the last day of the view
 		 */
 		updateViewRange({ start, end }) {
+			// FullCalendar hands out dates whose UTC fields are the wall clock of the display time zone
 			const toDay = (date) => ({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() })
 			const viewRange = { start: toDay(start), end: toDay(end) }
 			if (JSON.stringify(viewRange) !== JSON.stringify(this.viewRange)) {
@@ -572,27 +566,10 @@ export default {
 </script>
 
 <style scoped lang="scss">
-// Second time axis (scheduling time zone) in day and week view
-:deep(.scheduling-axis__time),
-:deep(.scheduling-axis__label) {
+:deep(.scheduling-axis) {
 	display: inline-block;
 	min-width: 4em;
-	text-align: end;
-}
-
-:deep(.scheduling-axis__time--scheduling) {
-	color: var(--color-text-maxcontrast);
 	margin-inline-end: var(--default-grid-baseline);
-}
-
-:deep(.scheduling-axis__label) {
-	font-weight: bold;
-	margin-inline-end: var(--default-grid-baseline);
-}
-
-// Both labels replace the "all day" text, so the cushion must be wide enough for them
-:deep(.fc-scrollgrid-shrink-cushion:has(.scheduling-axis__label)) {
-	min-width: calc(8em + var(--default-grid-baseline) * 2);
 	text-align: end;
 }
 
