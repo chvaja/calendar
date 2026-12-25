@@ -152,9 +152,6 @@ export default {
 			'widgetDate',
 		]),
 
-		/**
-		 * @return {object|null}
-		 */
 		schedulingAxisHooks() {
 			if (this.isWidget || !this.schedulingTimezoneId || !this.viewRange) {
 				return null
@@ -571,6 +568,10 @@ export default {
 	min-width: 4em;
 	margin-inline-end: var(--default-grid-baseline);
 	text-align: end;
+}
+
+:deep(.scheduling-axis:first-child) {
+	color: var(--color-text-maxcontrast);
 }
 
 :deep(.fc-scrollgrid-shrink-cushion:has(.scheduling-axis)) {
