@@ -9,7 +9,6 @@ import useSettingsStore from '@/store/settings.js'
 
 vi.mock('@/services/settings.js')
 vi.mock('@/services/timezoneDataProviderService.js', () => {
-	// Prague and its alias share a canonical id, as calendar-js does for aliases
 	const zones = {
 		'Europe/Prague': { timezoneId: 'Europe/Prague' },
 		'Europe/Berlin': { timezoneId: 'Europe/Berlin' },
@@ -81,6 +80,15 @@ describe('store/settings scheduling time zone', () => {
 		await store.setTimezoneLabel({ timezoneId: 'Europe/Prague', label: '' })
 		expect(setConfig).toHaveBeenLastCalledWith('timezoneLabels', '{}')
 		expect(store.timezoneLabels).toEqual({})
+	})
+
+	it('restores the previous label when saving fails', async () => {
+		await store.setTimezoneLabel({ timezoneId: 'Europe/Prague', label: 'CZ' })
+		setConfig.mockRejectedValueOnce(new Error('offline'))
+
+		await expect(store.setTimezoneLabel({ timezoneId: 'Europe/Prague', label: 'PRG' })).rejects.toThrow('offline')
+
+		expect(store.timezoneLabels).toEqual({ 'Europe/Prague': 'CZ' })
 	})
 
 	it('reads the empty labels the server sends as an empty array', () => {

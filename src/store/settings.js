@@ -83,11 +83,6 @@ export default defineStore('settings', {
 			return timezoneObject
 		},
 
-		/**
-		 * Gets the time zone of the second time axis, null when none is needed
-		 *
-		 * @return {string|null}
-		 */
 		getResolvedSchedulingTimezone() {
 			const id = this.schedulingTimezone
 			if (!id || id === 'automatic') {
@@ -104,20 +99,8 @@ export default defineStore('settings', {
 			return id
 		},
 
-		/**
-		 * Gets a function returning the time zone for newly created events.
-		 * All-day events keep the display time zone, the clicked day must not shift.
-		 *
-		 * @return {(isAllDay: boolean) => string}
-		 */
 		getTimezoneForNewEvents() {
-			return (isAllDay) => {
-				const id = this.schedulingTimezone
-				if (isAllDay || !id || id === 'automatic' || !getTimezoneManager().getTimezoneForId(id)) {
-					return this.getResolvedTimezone
-				}
-				return id
-			}
+			return (isAllDay) => (isAllDay ? this.getResolvedTimezone : (this.getResolvedSchedulingTimezone ?? this.getResolvedTimezone))
 		},
 	},
 	actions: {
@@ -329,13 +312,6 @@ export default defineStore('settings', {
 			this.timezone = timezoneId
 		},
 
-		/**
-		 * Updates the time zone in which new events are created
-		 *
-		 * @param {object} data The destructuring object
-		 * @param {string} data.timezoneId The new time zone, or "automatic" (same as display)
-		 * @return {Promise<void>}
-		 */
 		async setSchedulingTimezone({ timezoneId }) {
 			if (this.schedulingTimezone === timezoneId) {
 				return
@@ -345,15 +321,8 @@ export default defineStore('settings', {
 			this.schedulingTimezone = timezoneId
 		},
 
-		/**
-		 * Sets (or with an empty label removes) the custom label of a time zone
-		 *
-		 * @param {object} data The destructuring object
-		 * @param {string} data.timezoneId The time zone the label belongs to
-		 * @param {string} data.label The label, empty to remove it
-		 * @return {Promise<void>}
-		 */
 		async setTimezoneLabel({ timezoneId, label }) {
+			const previousLabel = this.timezoneLabels[timezoneId]
 			const labels = { ...this.timezoneLabels }
 			if (label) {
 				labels[timezoneId] = label
@@ -362,7 +331,18 @@ export default defineStore('settings', {
 			}
 			this.timezoneLabels = labels
 
-			await setConfig('timezoneLabels', JSON.stringify(labels))
+			try {
+				await setConfig('timezoneLabels', JSON.stringify(labels))
+			} catch (error) {
+				const restored = { ...this.timezoneLabels }
+				if (previousLabel === undefined) {
+					delete restored[timezoneId]
+				} else {
+					restored[timezoneId] = previousLabel
+				}
+				this.timezoneLabels = restored
+				throw error
+			}
 		},
 
 		/**
@@ -434,8 +414,8 @@ export default defineStore('settings', {
 		 * @param {boolean} data.talkEnabled Whether or not the talk app is enabled
 		 * @param {boolean} data.tasksEnabled Whether ot not the tasks app is enabled
 		 * @param {string} data.timezone The timezone to view the calendar in. Either an Olsen timezone or "automatic"
-		 * @param {string} data.schedulingTimezone The time zone for new events. Either an Olsen timezone or "automatic" (same as display)
-		 * @param {object} data.timezoneLabels Custom labels of time zones, keyed by Olsen timezone
+		 * @param {string} data.schedulingTimezone The time zone for new events, an Olsen timezone or "automatic"
+		 * @param {object} data.timezoneLabels Custom labels keyed by Olsen timezone
 		 * @param {boolean} data.hideEventExport Whether or not to hide the event export option
 		 * @param {string} data.forceEventAlarmType Forces newly created alarms to be of this type
 		 * @param {boolean} data.disableAppointments Allow to disable the appointments feature
@@ -490,7 +470,6 @@ Initial settings:
 			this.tasksEnabled = tasksEnabled
 			this.timezone = timezone
 			this.schedulingTimezone = schedulingTimezone ?? 'automatic'
-			// The server sends an empty object as an empty array
 			this.timezoneLabels = Array.isArray(timezoneLabels) ? {} : (timezoneLabels ?? {})
 			this.hideEventExport = hideEventExport
 			this.forceEventAlarmType = forceEventAlarmType
