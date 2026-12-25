@@ -21,22 +21,22 @@
 		</NcCheckboxRadioSwitch>
 	</NcFormBox>
 
-	<NcFormGroup v-if="mode === 'two'" :label="t('calendar', 'My work time zone')">
+	<NcFormGroup
+		v-if="mode === 'two'"
+		:label="t('calendar', 'My work time zone')"
+		:description="t('calendar', 'New events, meetings from proposals and booking pages use this time zone. Attendees see this time in their invitations.')">
 		<NcTimezonePicker v-model="workTimezone" />
-		<template #description>
-			{{ t('calendar', 'New events, meetings from proposals and booking pages use this time zone.') }}
-			{{ t('calendar', 'Attendees see this time in their invitations.') }}
-		</template>
 	</NcFormGroup>
 
-	<NcFormGroup :label="t('calendar', 'Show the calendar in')">
+	<NcFormGroup
+		:label="t('calendar', 'Show the calendar in')"
+		:description="mode === 'two'
+			? t('calendar', 'Day and week view get a second time axis for your work time zone.')
+			: t('calendar', 'Events in day and week view are placed by this time zone.')">
 		<NcTimezonePicker v-model="displayTimezone" :additionalTimezones="additionalTimezones" />
-		<template #description>
-			{{ mode === 'two'
-				? t('calendar', 'Day and week view get a second time axis for your work time zone.')
-				: t('calendar', 'Events in day and week view are placed by this time zone.') }}
+		<NcNoteCard v-if="exampleText" type="info">
 			{{ exampleText }}
-		</template>
+		</NcNoteCard>
 	</NcFormGroup>
 
 	<template v-if="mode === 'two'">
@@ -69,9 +69,9 @@
 <script setup lang="ts">
 import { showInfo } from '@nextcloud/dialogs'
 import { getCanonicalLocale, t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch, NcFormBox, NcFormGroup, NcTextField, NcTimezonePicker } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcFormBox, NcFormGroup, NcNoteCard, NcTextField, NcTimezonePicker } from '@nextcloud/vue'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { todayAbbreviation } from '@/fullcalendar/rendering/schedulingTimezoneAxis.ts'
 import useSettingsStore from '@/store/settings.js'
 import logger from '@/utils/logger.js'
@@ -83,7 +83,7 @@ const settingsStore = useSettingsStore()
 const { timezone, schedulingTimezone, timezoneLabels, getResolvedTimezone: resolvedDisplayTimezone } = storeToRefs(settingsStore)
 
 /**
- * @param error The failure of saving a setting
+ * @param error The failure
  */
 function reportSaveError(error: unknown) {
 	logger.error(error)
@@ -156,10 +156,18 @@ watch(resolvedDisplayTimezone, (timezoneId) => {
 })
 
 /**
- * @param timezoneId The time zone the label belongs to
- * @param label The label, empty to remove it
+ * @param timezoneId IANA identifier
+ * @param label Empty removes the label
  */
 function saveLabel(timezoneId: string, label: string) {
 	settingsStore.setTimezoneLabel({ timezoneId, label }).catch(reportSaveError)
 }
+
+onBeforeUnmount(() => {
+	for (const [timezoneId, label] of [[workTimezone.value, workLabel.value], [resolvedDisplayTimezone.value, localLabel.value]]) {
+		if (label !== labelOf(timezoneId)) {
+			saveLabel(timezoneId, label)
+		}
+	}
+})
 </script>
