@@ -573,6 +573,10 @@ export default {
 	text-align: end;
 }
 
+:deep(.fc-scrollgrid-shrink-cushion:has(.scheduling-axis)) {
+	min-width: calc(8em + var(--default-grid-baseline) * 2);
+}
+
 .reference-popover {
 	position: absolute;
 	inset: 0;
