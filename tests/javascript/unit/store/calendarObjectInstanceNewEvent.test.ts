@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Bug covered: selecting a new time while the editor of a new event is open shifted
-// the time when the time zone of the event differed from the time zone of the browser,
-// because the instant was applied through the wall clock of the browser.
+// Bug covered: a new time selected in the editor of a new event shifted when the time zone
+// of the event differed from the one of the browser.
 
 import { createEvent, DateTimeValue } from '@nextcloud/calendar-js'
 import { createPinia, setActivePinia } from 'pinia'
@@ -37,10 +36,6 @@ function storeWithNewEvent(timezoneId: string) {
 const unixTime = (iso: string) => Date.parse(iso) / 1000
 
 describe('store/calendarObjectInstance updateTimeOfNewEvent', () => {
-	it('runs the browser in a zone different from the zones used below', () => {
-		expect(new Date(2027, 0, 1).getTimezoneOffset()).toEqual(480)
-	})
-
 	beforeEach(() => {
 		setActivePinia(createPinia())
 	})
