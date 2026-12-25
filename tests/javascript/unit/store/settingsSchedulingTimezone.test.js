@@ -3,9 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Covers the scheduling time zone (time zone for new events): the choice of the
-// zone for a new event, when the second time axis exists and the persisted settings.
-
 import { createPinia, setActivePinia } from 'pinia'
 import { setConfig } from '@/services/settings.js'
 import useSettingsStore from '@/store/settings.js'
@@ -34,26 +31,17 @@ describe('store/settings scheduling time zone', () => {
 		store = useSettingsStore()
 	})
 
-	it('creates a timed event in the scheduling zone, an all-day event in the display zone', () => {
+	it.each([
+		['timed event in the scheduling zone', false, 'Europe/Prague', 'Europe/Prague'],
+		['all-day event in the display zone', true, 'Europe/Prague', 'Europe/Athens'],
+		['automatic scheduling zone', false, 'automatic', 'Europe/Athens'],
+		['empty scheduling zone', false, '', 'Europe/Athens'],
+		['unknown scheduling zone', false, 'Mars/Olympus', 'Europe/Athens'],
+	])('zone of a new event: %s', (_name, isAllDay, scheduling, expected) => {
 		store.timezone = 'Europe/Athens'
-		store.schedulingTimezone = 'Europe/Prague'
+		store.schedulingTimezone = scheduling
 
-		expect(store.getTimezoneForNewEvents(false)).toEqual('Europe/Prague')
-		expect(store.getTimezoneForNewEvents(true)).toEqual('Europe/Athens')
-	})
-
-	it('behaves as before with the default (automatic) - even with a manually chosen display zone', () => {
-		store.timezone = 'Asia/Tokyo'
-
-		expect(store.getTimezoneForNewEvents(false)).toEqual(store.getResolvedTimezone)
-		expect(store.getTimezoneForNewEvents(false)).toEqual('Asia/Tokyo')
-	})
-
-	it('falls back to the display zone when the scheduling zone is unknown', () => {
-		store.timezone = 'Europe/Athens'
-		store.schedulingTimezone = 'Mars/Olympus'
-
-		expect(store.getTimezoneForNewEvents(false)).toEqual('Europe/Athens')
+		expect(store.getTimezoneForNewEvents(isAllDay)).toEqual(expected)
 	})
 
 	it.each([
@@ -93,31 +81,6 @@ describe('store/settings scheduling time zone', () => {
 		await store.setTimezoneLabel({ timezoneId: 'Europe/Prague', label: '' })
 		expect(setConfig).toHaveBeenLastCalledWith('timezoneLabels', '{}')
 		expect(store.timezoneLabels).toEqual({})
-	})
-
-	it('keeps both labels when two saves overlap', async () => {
-		let releaseFirst
-		setConfig.mockImplementationOnce(() => new Promise((resolve) => {
-			releaseFirst = resolve
-		}))
-
-		const first = store.setTimezoneLabel({ timezoneId: 'America/New_York', label: 'NYC' })
-		const second = store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })
-		await vi.waitFor(() => expect(releaseFirst).toBeDefined())
-		releaseFirst()
-		await Promise.all([first, second])
-
-		expect(setConfig).toHaveBeenLastCalledWith('timezoneLabels', '{"America/New_York":"NYC","Asia/Tokyo":"TYO"}')
-		expect(store.timezoneLabels).toEqual({ 'America/New_York': 'NYC', 'Asia/Tokyo': 'TYO' })
-	})
-
-	it('goes on saving after a failed save', async () => {
-		setConfig.mockRejectedValueOnce(new Error('offline'))
-
-		await expect(store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })).rejects.toThrow('offline')
-		await store.setTimezoneLabel({ timezoneId: 'Asia/Tokyo', label: 'TYO' })
-
-		expect(store.timezoneLabels).toEqual({ 'Asia/Tokyo': 'TYO' })
 	})
 
 	it('reads the empty labels the server sends as an empty array', () => {

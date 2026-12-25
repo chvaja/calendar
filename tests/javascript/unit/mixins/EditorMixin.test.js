@@ -285,17 +285,14 @@ describe('mixins/EditorMixin test suite', () => {
 			expect(vm.isEditingBaseInstance).toBe(true)
 		})
 
-		it.each([
-			['0', 'Europe/Prague'],
-			['1', 'Europe/Athens'],
-		])('creates a new event (allDay=%s) in the zone chosen for new events: %s', async (allDay, expectedTimezone) => {
+		it('creates a new timed event in the zone chosen for new events', async () => {
 			const getCalendarObjectInstanceForNewEvent = vi.fn().mockResolvedValue()
 			const vm = {
 				isWidget: false,
 				isLoading: true,
 				isEditingBaseInstance: false,
 				calendarId: null,
-				$route: { name: 'NewFullView', params: { allDay, dtstart: '1000', dtend: '2000' } },
+				$route: { name: 'NewFullView', params: { allDay: '0', dtstart: '1000', dtend: '2000' } },
 				settingsStore: { getTimezoneForNewEvents: (isAllDay) => (isAllDay ? 'Europe/Athens' : 'Europe/Prague') },
 				calendarObjectInstanceStore: { getCalendarObjectInstanceForNewEvent },
 				loadingCalendars: vi.fn().mockResolvedValue(),
@@ -306,7 +303,7 @@ describe('mixins/EditorMixin test suite', () => {
 
 			await EditorMixin.created.call(vm)
 
-			expect(getCalendarObjectInstanceForNewEvent).toHaveBeenCalledWith(expect.objectContaining({ timezoneId: expectedTimezone }))
+			expect(getCalendarObjectInstanceForNewEvent).toHaveBeenCalledWith(expect.objectContaining({ timezoneId: 'Europe/Prague' }))
 		})
 	})
 

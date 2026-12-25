@@ -2149,8 +2149,7 @@ export default defineStore('calendarObjectInstance', {
 			this.toggleAllDayMutation()
 
 			if (!this.calendarObjectInstance.isAllDay) {
-				// All-day events are floating or carry the display time zone (new ones);
-				// as a timed event they belong to the scheduling time zone.
+				// A new all-day event carries the display time zone, but a timed one belongs to the scheduling time zone
 				const startTimezoneId = this.calendarObjectInstance.startTimezoneId
 				if (startTimezoneId === 'floating' || startTimezoneId === settingsStore.getResolvedTimezone) {
 					const startTimezone = settingsStore.getTimezoneForNewEvents(false)
@@ -2174,8 +2173,7 @@ export default defineStore('calendarObjectInstance', {
 		 */
 		updateTimeOfNewEvent({ start, end, timezoneId, isAllDay }) {
 			const isDirty = this.calendarObjectInstance.eventComponent.isDirty()
-			// The mutations below read the wall clock time of the date they receive,
-			// so the instants have to be expressed in the time zone of the event.
+			// The mutations below read the wall clock of the date they receive
 			const timezone = getTimezoneManager().getTimezoneForId(timezoneId)
 			const toWallClockDate = (unixTime) => {
 				const value = DateTimeValue.fromJSDate(new Date(unixTime * 1000), true)

@@ -15,10 +15,6 @@ import useFetchedTimeRangesStore from '@/store/fetchedTimeRanges.js'
 import usePrincipalsStore from '@/store/principals.js'
 import useTasksStore from '@/store/unscheduledTasks.js'
 import { logInfo } from '@/utils/logger.js'
-import { timezoneForNewEvent } from '@/utils/timezoneForNewEvent.ts'
-
-// Tail of the queue of saves of time zone labels, see setTimezoneLabel
-let timezoneLabelSave = Promise.resolve()
 
 export default defineStore('settings', {
 	state: () => {
@@ -88,9 +84,7 @@ export default defineStore('settings', {
 		},
 
 		/**
-		 * Gets the time zone of the second (scheduling) time axis.
-		 * Returns null when no second axis is needed: automatic, unknown,
-		 * or the same zone as the display time zone (aliases included).
+		 * Gets the time zone of the second time axis, null when none is needed
 		 *
 		 * @return {string|null}
 		 */
@@ -112,17 +106,18 @@ export default defineStore('settings', {
 
 		/**
 		 * Gets a function returning the time zone for newly created events.
-		 * Single place of that decision, see timezoneForNewEvent.
+		 * All-day events keep the display time zone, the clicked day must not shift.
 		 *
 		 * @return {(isAllDay: boolean) => string}
 		 */
 		getTimezoneForNewEvents() {
-			return (isAllDay) => timezoneForNewEvent({
-				isAllDay,
-				displayTz: this.getResolvedTimezone,
-				schedulingTz: this.schedulingTimezone,
-				knownTz: (id) => !!getTimezoneManager().getTimezoneForId(id),
-			})
+			return (isAllDay) => {
+				const id = this.schedulingTimezone
+				if (isAllDay || !id || id === 'automatic' || !getTimezoneManager().getTimezoneForId(id)) {
+					return this.getResolvedTimezone
+				}
+				return id
+			}
 		},
 	},
 	actions: {
@@ -359,29 +354,15 @@ export default defineStore('settings', {
 		 * @return {Promise<void>}
 		 */
 		async setTimezoneLabel({ timezoneId, label }) {
-			// All labels are one setting: saves run one after another, each on top of the previous one
-			const previousSave = timezoneLabelSave
-			let finishSave
-			timezoneLabelSave = new Promise((resolve) => {
-				finishSave = resolve
-			})
-			await previousSave
-			try {
-				const labels = { ...this.timezoneLabels }
-				if (label) {
-					labels[timezoneId] = label
-				} else {
-					delete labels[timezoneId]
-				}
-				if (JSON.stringify(labels) === JSON.stringify(this.timezoneLabels)) {
-					return
-				}
-
-				await setConfig('timezoneLabels', JSON.stringify(labels))
-				this.timezoneLabels = labels
-			} finally {
-				finishSave()
+			const labels = { ...this.timezoneLabels }
+			if (label) {
+				labels[timezoneId] = label
+			} else {
+				delete labels[timezoneId]
 			}
+			this.timezoneLabels = labels
+
+			await setConfig('timezoneLabels', JSON.stringify(labels))
 		},
 
 		/**
