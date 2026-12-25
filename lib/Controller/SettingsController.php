@@ -352,7 +352,7 @@ class SettingsController extends Controller {
 	}
 
 	/**
-	 * @param string $value 'automatic' (same as display) or an IANA time zone identifier
+	 * Accepts 'automatic' or an IANA time zone identifier of at most 64 characters.
 	 */
 	private function setSchedulingTimezone(string $value):JSONResponse {
 		if ($value !== 'automatic' && (strlen($value) > 64 || preg_match('/^(UTC|[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){1,2})$/', $value) !== 1)) {
@@ -374,7 +374,7 @@ class SettingsController extends Controller {
 	}
 
 	/**
-	 * @param string $value JSON object mapping IANA time zone identifier to a label (max 8 characters, max 20 entries)
+	 * Accepts a JSON object of at most 20 labels of at most 8 characters, keyed by IANA time zone identifier.
 	 */
 	private function setTimezoneLabels(string $value):JSONResponse {
 		$labels = json_decode($value, true);
