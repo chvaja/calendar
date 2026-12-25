@@ -261,31 +261,6 @@ describe('mixins/EditorMixin test suite', () => {
 
 	describe('created', () => {
 		it('marks a new event as its own master item', async () => {
-			const vm = {
-				isWidget: false,
-				isLoading: true,
-				isEditingBaseInstance: false,
-				calendarId: null,
-				$route: { name: 'NewFullView', params: { allDay: '0', dtstart: '1000', dtend: '2000' } },
-				settingsStore: { getTimezoneForNewEvents: (isAllDay) => (isAllDay ? 'Europe/Athens' : 'Europe/Prague') },
-				calendarObjectInstanceStore: {
-					getCalendarObjectInstanceForNewEvent: vi.fn().mockResolvedValue(),
-				},
-				loadingCalendars: vi.fn().mockResolvedValue(),
-				addDelegatorAsAttendeeIfNeeded: vi.fn(),
-				calendarObject: { calendarId: 'calendar-1' },
-				selectedCalendar: {},
-			}
-
-			await EditorMixin.created.call(vm)
-
-			// Without this, a recurrence-rule change on a brand new event is
-			// wrongly treated as requiring a future-only update, which a new
-			// event can never satisfy, silently blocking the save.
-			expect(vm.isEditingBaseInstance).toBe(true)
-		})
-
-		it('creates a new timed event in the zone chosen for new events', async () => {
 			const getCalendarObjectInstanceForNewEvent = vi.fn().mockResolvedValue()
 			const vm = {
 				isWidget: false,
@@ -303,6 +278,10 @@ describe('mixins/EditorMixin test suite', () => {
 
 			await EditorMixin.created.call(vm)
 
+			// Without this, a recurrence-rule change on a brand new event is
+			// wrongly treated as requiring a future-only update, which a new
+			// event can never satisfy, silently blocking the save.
+			expect(vm.isEditingBaseInstance).toBe(true)
 			expect(getCalendarObjectInstanceForNewEvent).toHaveBeenCalledWith(expect.objectContaining({ timezoneId: 'Europe/Prague' }))
 		})
 	})

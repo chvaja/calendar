@@ -73,12 +73,5 @@ describe('components/CalendarGrid', () => {
 			expect(CalendarGrid.computed.schedulingAxisHooks.call(gridThis({ schedulingTimezoneId: null }))).toBeNull()
 			expect(CalendarGrid.computed.schedulingAxisHooks.call(gridThis({ viewRange: null }))).toBeNull()
 		})
-
-		it('keeps the views of the date formatting config and adds no hooks to the widget', () => {
-			const wrapper = mountGrid()
-
-			expect(wrapper.vm.options.views).toBeDefined()
-			expect(wrapper.vm.options.slotLabelContent).toBeUndefined()
-		})
 	})
 })

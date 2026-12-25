@@ -43,7 +43,6 @@ describe('store/calendarObjectInstance updateTimeOfNewEvent', () => {
 	it('applies a timed selection in the zone of the event, not in the zone of the browser', () => {
 		const store = storeWithNewEvent('Asia/Kolkata')
 
-		// 15:30 in Kolkata
 		store.updateTimeOfNewEvent({
 			start: unixTime('2027-03-02T10:00:00Z'),
 			end: unixTime('2027-03-02T11:00:00Z'),
@@ -62,7 +61,6 @@ describe('store/calendarObjectInstance updateTimeOfNewEvent', () => {
 	it('keeps the selected day of an all-day selection in the zone of the event', () => {
 		const store = storeWithNewEvent('Europe/Athens')
 
-		// Midnight 3rd to midnight 5th March in Athens (exclusive end)
 		store.updateTimeOfNewEvent({
 			start: unixTime('2027-03-02T22:00:00Z'),
 			end: unixTime('2027-03-04T22:00:00Z'),
