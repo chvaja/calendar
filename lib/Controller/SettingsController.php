@@ -352,16 +352,10 @@ class SettingsController extends Controller {
 	}
 
 	/**
-	 * sets the time zone in which new events are created for the user
-	 *
 	 * @param string $value 'automatic' (same as display) or an IANA time zone identifier
-	 * @return JSONResponse
 	 */
 	private function setSchedulingTimezone(string $value):JSONResponse {
-		if ($value !== 'automatic' && preg_match('/^(UTC|[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){1,2})$/', $value) !== 1) {
-			return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
-		}
-		if (strlen($value) > 64) {
+		if ($value !== 'automatic' && (strlen($value) > 64 || preg_match('/^(UTC|[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+){1,2})$/', $value) !== 1)) {
 			return new JSONResponse([], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
@@ -380,10 +374,7 @@ class SettingsController extends Controller {
 	}
 
 	/**
-	 * sets custom labels of time zones shown above the time axes
-	 *
 	 * @param string $value JSON object mapping IANA time zone identifier to a label (max 8 characters, max 20 entries)
-	 * @return JSONResponse
 	 */
 	private function setTimezoneLabels(string $value):JSONResponse {
 		$labels = json_decode($value, true);
